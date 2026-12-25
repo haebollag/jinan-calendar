@@ -1,6 +1,6 @@
 {
- "generated_at": "2026-12-25T19:59:01+09:00",
- "generated_at_utc": "2026-12-25T10:59:01Z",
+ "generated_at": "2026-12-25T20:13:30+09:00",
+ "generated_at_utc": "2026-12-25T11:13:30Z",
  "total_sources": 7,
  "ok_sources": 6,
  "error_sources": 1,
@@ -13,7 +13,7 @@
    "status": "ok",
    "count": 13,
    "scanned": 50,
-   "checked_at": "2026-12-25T19:56:50+09:00",
+   "checked_at": "2026-12-25T20:11:17+09:00",
    "error": null,
    "included": 13
   },
@@ -25,7 +25,7 @@
    "status": "ok",
    "count": 2,
    "scanned": 30,
-   "checked_at": "2026-12-25T19:57:57+09:00",
+   "checked_at": "2026-12-25T20:12:28+09:00",
    "error": null,
    "included": 0
   },
@@ -37,7 +37,7 @@
    "status": "ok",
    "count": 2,
    "scanned": 15,
-   "checked_at": "2026-12-25T19:58:34+09:00",
+   "checked_at": "2026-12-25T20:13:02+09:00",
    "error": null,
    "included": 2
   },
@@ -49,7 +49,7 @@
    "status": "ok",
    "count": 0,
    "scanned": 13,
-   "checked_at": "2026-12-25T19:58:44+09:00",
+   "checked_at": "2026-12-25T20:13:17+09:00",
    "error": null,
    "included": 0
   },
@@ -61,7 +61,7 @@
    "status": "error",
    "count": 0,
    "scanned": 0,
-   "checked_at": "2026-12-25T19:58:47+09:00",
+   "checked_at": "2026-12-25T20:13:21+09:00",
    "error": "HTTP 400 Request Blocked (400 Bad Request)",
    "included": 0
   },
@@ -73,7 +73,7 @@
    "status": "ok",
    "count": 2,
    "scanned": 7,
-   "checked_at": "2026-12-25T19:58:47+09:00",
+   "checked_at": "2026-12-25T20:13:22+09:00",
    "error": null,
    "included": 2
   },
@@ -85,7 +85,7 @@
    "status": "ok",
    "count": 0,
    "scanned": 9,
-   "checked_at": "2026-12-25T19:58:59+09:00",
+   "checked_at": "2026-12-25T20:13:27+09:00",
    "error": null,
    "included": 0
   }
