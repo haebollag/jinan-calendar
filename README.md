@@ -9,7 +9,7 @@
 
 ## 신뢰도 3원칙
 
-1. **수집 범위 정직 공개** — 수집 중인 7개 기관과 마지막 확인 시각, 기관별 성공/오류를 화면 아래에 그대로 보여 줍니다.
+1. **수집 범위 정직 공개** — 수집 중인 6개 기관과 마지막 확인 시각, 기관별 성공/오류를 화면 아래에 그대로 보여 줍니다.
 2. **수집기 고장 감시** — 매일 06:00(KST) 자동 수집이 0건이거나 오류 기관이 3곳 이상이면 Actions가 실패(exit 1)해 관리자가 알 수 있습니다.
 3. **주민 제보 창구** — 인스타그램 전용·동네 소식은 포스터 사진 1장 제보로 보완합니다.
 
@@ -24,22 +24,23 @@ data/events.json         수집된 행사 (수집기가 생성·매일 갱신)
 data/sources.json        기관별 성공/실패 · 건수 · 마지막 확인 시각
 scripts/collect_events.py  자동 수집기 (requests + beautifulsoup4)
 scripts/make_icons.py    아이콘 렌더링
-test/test_verify.py      로컬 HTTP + Playwright 검증 (141 PASS)
+test/test_verify.py      로컬 HTTP + Playwright 검증 (211 PASS)
 test/verify_live.py      라이브 주소 검증
 preview/                 검증 스크린샷
 ```
 
-## 수집 대상 7곳
+## 수집 대상 6곳
 
 | 기관 | 목록 주소 | 비고 |
 |---|---|---|
-| 진안군청 공지사항 | `jinan.go.kr/board/list.jinan?boardId=BBS_0000026&…` | 최근 5페이지(50건) 훑기, 키워드 필터 |
+| 진안군청 공지사항 | `jinan.go.kr/board/list.jinan?boardId=BBS_0000026&…` | 최근 5페이지(50건) 훑기, 키워드 필터 (본문에 올라온 가족센터 행사 글도 그대로 포함) |
 | 진안군 농업기술센터 | `jinan.go.kr/jinanfarm/board/list.jinan?boardId=BBS_0000094&…` | 최근 3페이지 |
 | 진안군 청년센터 월랑 | `jinanyouth.kr/program/center` | 정형 일정 데이터(교육일시·접수기간·장소·비용) |
 | 진안문화원 | `jinanmunhwa.or.kr/bbs/board.php?bo_table=cen_notice` | 최근 100일 게시 글 |
-| 진안군가족센터 | `jinan.familynet.or.kr/center/…/receipt/list.do` | 2026-12-25 기준 **HTTP 400 Request Blocked** → `sources.json`에 error로 정직 표시 |
 | 진안 반다비 체육센터 | `jinanbandabi.kr/notice` | 아임웹 게시판 |
 | 국립진안고원산림치유원 | `sooperang.go.kr/pot/bbs/selectNticBbrssList.do?bbsId=…0221` | 최근 120일 게시 글 |
+
+> 진안군가족센터(`jinan.familynet.or.kr`)는 2026-12-25 기준 HTTP 400 Request Blocked로 수집되지 않아 수집 대상에서 뺐습니다(사용자 확정). 가족센터 행사 중 진안군청 공지사항에 올라온 글은 계속 달력에 보입니다.
 
 ## 분류 기준
 
@@ -79,8 +80,9 @@ preview/                 검증 스크린샷
   - 탭을 바꾸면 달력의 색 점 ●(PC는 짧은 이름)과 아래 카드 리스트가 **동시에** 걸러집니다.
 - 보기 전환: `[달력 / 목록]`
 - 월 달력: `< 2026년 12월 >` + `오늘`
-  - 모바일(390px): 날짜 칸에 분류 색 점 최대 3개(+N), 날짜를 누르면 그날 카드가 아래에 표시
-  - PC(1280px): 색 점 + 짧은 이름 2~3줄 + `+N개 더`
+  - 모바일(390px): 날짜 칸에 분류 색 점 최대 3개(+N). 날짜를 누르면 그 칸이 선택 색으로 진하게 강조되고 **화면 아래에서 바텀시트가 올라와** 그날 일정 카드(현재 탭 기준)를 보여 줍니다. 0건이면 *"이날 등록된 일정이 없어요."* + `다가오는 일정 보기`. 시트 안 카드를 누르면 상세 모달, 닫기(✕ · 바깥 딤 · Escape) 한 번이면 시트만 닫히고 달력 스크롤 위치는 그대로.
+  - PC(1280px): 색 점 + 짧은 이름 2~3줄 + `+N개 더`. 날짜를 누르면 선택 강조 + 아래 패널로 부드럽게 스크롤하고 잠깐 하이라이트.
+  - 짧은 이름은 앞 연도를 지우지 않고 16글자에서 말줄임(`2027년 새해농업인실용교육…`).
 - 행사 상세 모달: 분류 배지 · 제목 · 일시 · 기관 · 장소(지도 링크) · 대상 · 비용 · 안내 · 요약 · `원문 보기 ↗` · `링크 공유` · `원문 확인 필요` 배지
   - 모달 주소는 `#event=<id>` 로 공유할 수 있습니다.
 - 하단 신뢰도 섹션: 기관별 `✓ 성공 N건` / `⚠ 접속 오류(사유)` + 마지막 확인 시각 + 제보 안내
@@ -102,7 +104,7 @@ python3 scripts/collect_events.py    # data/events.json · data/sources.json 생
 검증(로컬):
 
 ```bash
-python3 test/test_verify.py          # Playwright · 141 PASS
+python3 test/test_verify.py          # Playwright · 211 PASS
 python3 test/verify_live.py          # https://calendar.jin-an.kr 라이브 검증
 ```
 

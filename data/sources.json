@@ -1,9 +1,9 @@
 {
- "generated_at": "2026-12-25T20:30:20+09:00",
- "generated_at_utc": "2026-12-25T11:30:20Z",
- "total_sources": 7,
+ "generated_at": "2026-12-25T20:52:04+09:00",
+ "generated_at_utc": "2026-12-25T11:52:04Z",
+ "total_sources": 6,
  "ok_sources": 6,
- "error_sources": 1,
+ "error_sources": 0,
  "sources": [
   {
    "id": "jinan_gov",
@@ -13,7 +13,7 @@
    "status": "ok",
    "count": 13,
    "scanned": 50,
-   "checked_at": "2026-12-25T20:27:50+09:00",
+   "checked_at": "2026-12-25T20:50:04+09:00",
    "error": null,
    "included": 13
   },
@@ -25,7 +25,7 @@
    "status": "ok",
    "count": 2,
    "scanned": 30,
-   "checked_at": "2026-12-25T20:29:11+09:00",
+   "checked_at": "2026-12-25T20:51:09+09:00",
    "error": null,
    "included": 0
   },
@@ -37,7 +37,7 @@
    "status": "ok",
    "count": 2,
    "scanned": 15,
-   "checked_at": "2026-12-25T20:29:49+09:00",
+   "checked_at": "2026-12-25T20:51:43+09:00",
    "error": null,
    "included": 2
   },
@@ -49,20 +49,8 @@
    "status": "ok",
    "count": 0,
    "scanned": 13,
-   "checked_at": "2026-12-25T20:30:05+09:00",
+   "checked_at": "2026-12-25T20:51:53+09:00",
    "error": null,
-   "included": 0
-  },
-  {
-   "id": "jinan_family",
-   "name": "진안군가족센터",
-   "short": "가족센터",
-   "url": "https://jinan.familynet.or.kr/center/lay1/program/S295T322C449/receipt/list.do",
-   "status": "error",
-   "count": 0,
-   "scanned": 0,
-   "checked_at": "2026-12-25T20:30:10+09:00",
-   "error": "HTTP 400 Request Blocked (400 Bad Request)",
    "included": 0
   },
   {
@@ -73,7 +61,7 @@
    "status": "ok",
    "count": 2,
    "scanned": 7,
-   "checked_at": "2026-12-25T20:30:11+09:00",
+   "checked_at": "2026-12-25T20:51:56+09:00",
    "error": null,
    "included": 2
   },
@@ -85,7 +73,7 @@
    "status": "ok",
    "count": 0,
    "scanned": 9,
-   "checked_at": "2026-12-25T20:30:17+09:00",
+   "checked_at": "2026-12-25T20:52:02+09:00",
    "error": null,
    "included": 0
   }

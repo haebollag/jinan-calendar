@@ -3,7 +3,7 @@
 """
 진안 달력(calendar.jin-an.kr) 자동 수집기 — 비용 0원 순수 Python.
 
-진안 곳곳 7개 기관의 공개 게시판을 하루 1회 읽어
+진안 곳곳 6개 기관의 공개 게시판을 하루 1회 읽어
   - data/events.json   : 다가오는(이번 달 포함) 행사 목록
   - data/sources.json  : 기관별 성공/실패·건수·마지막 확인 시각
 을 만든다.
@@ -56,7 +56,7 @@ TIMEOUT = 25
 ERROR_THRESHOLD = 3  # 오류 기관이 이 수 이상이면 '많다'고 판단해 실패 처리
 
 # --------------------------------------------------------------------------- #
-# 수집 대상 7곳
+# 수집 대상 6곳
 # --------------------------------------------------------------------------- #
 SOURCES = [
     {
@@ -92,20 +92,12 @@ SOURCES = [
         "priority": 4,
     },
     {
-        "id": "jinan_family",
-        "name": "진안군가족센터",
-        "short": "가족센터",
-        "org": "진안군가족센터",
-        "url": "https://jinan.familynet.or.kr/center/lay1/program/S295T322C449/receipt/list.do",
-        "priority": 5,
-    },
-    {
         "id": "jinan_bandabi",
         "name": "진안 반다비 체육센터",
         "short": "반다비 체육센터",
         "org": "진안 반다비 체육센터",
         "url": "https://jinanbandabi.kr/notice",
-        "priority": 6,
+        "priority": 5,
     },
     {
         "id": "jinan_sooperang",
@@ -113,7 +105,7 @@ SOURCES = [
         "short": "산림치유원",
         "org": "국립진안고원산림치유원",
         "url": "https://www.sooperang.go.kr/pot/bbs/selectNticBbrssList.do?bbsId=BBSMSTR_000000000221&hmpgId=FT00012",
-        "priority": 7,
+        "priority": 6,
     },
 ]
 SOURCE_BY_ID = {s["id"]: s for s in SOURCES}
@@ -779,27 +771,7 @@ def collect_jinan_munhwa() -> tuple[list[dict], dict]:
 
 
 # --------------------------------------------------------------------------- #
-# 수집기 5 — 진안군가족센터 (접근 차단 시 정직하게 error)
-# --------------------------------------------------------------------------- #
-def collect_jinan_family() -> tuple[list[dict], dict]:
-    src = SOURCE_BY_ID["jinan_family"]
-    r = http_get(src["url"])
-    if r.status_code != 200:
-        soup = BeautifulSoup(r.text, "html.parser")
-        head = soup.find(["h1", "title"])
-        msg = re.sub(r"\s+", " ", head.get_text(" ", strip=True)) if head else ""
-        raise RuntimeError(f"HTTP {r.status_code} Request Blocked" + (f" ({msg})" if msg else ""))
-    soup = BeautifulSoup(r.text, "html.parser")
-    text = soup.get_text("\n", strip=True)
-    if "list" not in r.url and len(text) < 200:
-        raise RuntimeError("빈 응답")
-    # 응답을 받은 경우에도 이 목록은 상시 사업·접수 목록이라 구조 파싱이 어렵다.
-    # 지금은 '접근 가능함'만 기록하고, 행사는 게시판 글에서 찾지 못하면 0건으로 남긴다.
-    return [], {"scanned": 0, "note": "목록 응답은 받았지만 정형 일정이 아님"}
-
-
-# --------------------------------------------------------------------------- #
-# 수집기 6 — 진안 반다비 체육센터 (아임웹 게시판)
+# 수집기 5 — 진안 반다비 체육센터 (아임웹 게시판)
 # --------------------------------------------------------------------------- #
 def collect_jinan_bandabi() -> tuple[list[dict], dict]:
     src = SOURCE_BY_ID["jinan_bandabi"]
@@ -850,7 +822,7 @@ def collect_jinan_bandabi() -> tuple[list[dict], dict]:
 
 
 # --------------------------------------------------------------------------- #
-# 수집기 7 — 국립진안고원산림치유원
+# 수집기 6 — 국립진안고원산림치유원
 # --------------------------------------------------------------------------- #
 def collect_jinan_sooperang() -> tuple[list[dict], dict]:
     src = SOURCE_BY_ID["jinan_sooperang"]
@@ -1008,7 +980,6 @@ COLLECTORS = {
     "jinan_farm": collect_jinan_farm,
     "jinan_youth": collect_jinan_youth,
     "jinan_munhwa": collect_jinan_munhwa,
-    "jinan_family": collect_jinan_family,
     "jinan_bandabi": collect_jinan_bandabi,
     "jinan_sooperang": collect_jinan_sooperang,
 }

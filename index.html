@@ -120,7 +120,10 @@ button{font-family:inherit; color:inherit}
 .cell.other{opacity:.32; cursor:default}
 .cell.past .dnum{color:var(--muted)}
 .cell.today{background:var(--chip); border-color:var(--accent-2)}
-.cell.selected{border-color:var(--accent); box-shadow:inset 0 0 0 2px var(--accent)}
+.cell.selected{background:var(--accent); border-color:var(--accent); box-shadow:0 0 0 2px var(--accent), 0 5px 14px rgba(165,85,42,.32)}
+.cell.selected .dnum, .cell.selected .more{color:var(--accent-ink)}
+.cell.selected .dots i, .cell.selected .names .nm i{background:var(--accent-ink); box-shadow:none}
+.cell.selected .names .nm em{color:var(--accent-ink); font-weight:750}
 .cell .dnum{font-size:12.5px; font-weight:700; line-height:1.15; display:flex; align-items:center; gap:3px}
 .cell.sun .dnum{color:var(--err)} .cell.sat .dnum{color:var(--c-civic)}
 .dots{display:flex; align-items:center; gap:3px; flex-wrap:wrap}
@@ -145,7 +148,10 @@ button{font-family:inherit; color:inherit}
 .legend i{width:8px; height:8px; border-radius:50%; display:inline-block}
 
 /* ── 날짜별/다가오는 일정 패널 ─────────────────── */
-.panel{margin-top:16px}
+.panel{margin-top:16px; scroll-margin-top:66px; border-radius:18px}
+.panel.flash{animation:panel-flash 1.15s ease-out}
+@keyframes panel-flash{0%{box-shadow:0 0 0 3px var(--accent-2)} 70%{box-shadow:0 0 0 3px rgba(196,115,63,.35)} 100%{box-shadow:0 0 0 3px transparent}}
+@media (prefers-reduced-motion:reduce){ .panel.flash{animation:none} }
 .panel-head{display:flex; align-items:baseline; gap:8px; margin:0 2px 8px; flex-wrap:wrap}
 .panel-head h3{margin:0; font-size:16px; font-weight:800; letter-spacing:-.015em}
 .panel-head .count, .list-month .count{font-size:11.5px; font-weight:700; color:var(--muted); background:var(--chip); border-radius:999px; padding:1px 8px}
@@ -239,6 +245,31 @@ button{font-family:inherit; color:inherit}
 .toast{position:fixed; left:50%; bottom:26px; transform:translateX(-50%); background:var(--ink); color:var(--bg);
   padding:9px 16px; border-radius:999px; font-size:13px; font-weight:700; z-index:200; box-shadow:var(--shadow)}
 .toast[hidden]{display:none}
+
+/* ── 날짜 선택 바텀시트 (모바일) ─────────────── */
+.day-sheet[hidden]{display:none}
+.day-sheet{position:fixed; inset:0; z-index:90; display:flex; align-items:flex-end; justify-content:center}
+.day-sheet .sheet-backdrop{position:absolute; inset:0; background:rgba(30,20,12,.5); opacity:0; transition:opacity .22s ease}
+.day-sheet.is-open .sheet-backdrop{opacity:1}
+.day-sheet .sheet-panel{position:relative; width:100%; max-width:640px; max-height:66vh; max-height:66dvh; display:flex; flex-direction:column;
+  background:var(--surface); border-radius:22px 22px 0 0; padding:6px 16px calc(16px + env(safe-area-inset-bottom));
+  box-shadow:0 -10px 40px rgba(0,0,0,.28); transform:translateY(100%); transition:transform .28s cubic-bezier(.2,.8,.25,1)}
+.day-sheet.is-open .sheet-panel{transform:translateY(0)}
+.day-sheet .grip{width:40px; height:4px; border-radius:999px; background:var(--line); margin:4px auto 6px; flex:none}
+.day-sheet .sheet-head{display:flex; align-items:center; gap:8px; padding:2px 0 4px; flex:none}
+.day-sheet .sheet-head h2{margin:0; font-size:18px; font-weight:800; letter-spacing:-.02em; line-height:1.25}
+.day-sheet.swap .sheet-head h2{animation:sheet-swap .22s ease}
+@keyframes sheet-swap{from{opacity:.35} to{opacity:1}}
+.day-sheet .sheet-head .count{font-size:11.5px; font-weight:700; color:var(--muted); background:var(--chip); border-radius:999px; padding:1px 8px}
+.day-sheet .sheet-close{margin-left:auto; flex:none; width:36px; height:36px; border-radius:50%; border:1px solid var(--line); background:var(--surface2); font-size:16px; cursor:pointer; line-height:1}
+.day-sheet .sheet-close:focus-visible{outline:none; box-shadow:0 0 0 3px rgba(196,115,63,.4)}
+.day-sheet .sheet-sub{margin:0 0 8px; font-size:12px; color:var(--muted); flex:none}
+.day-sheet .sheet-sub:empty{display:none}
+.day-sheet .sheet-body{overflow:auto; -webkit-overflow-scrolling:touch; padding-bottom:2px}
+.day-sheet .sheet-body .cards{grid-template-columns:minmax(0,1fr)}
+.day-sheet .sheet-body .empty{margin-top:0}
+.day-sheet .sheet-upcoming{width:100%; margin-top:10px}
+@media (prefers-reduced-motion:reduce){ .day-sheet .sheet-backdrop, .day-sheet .sheet-panel, .day-sheet.swap .sheet-head h2{transition:none; animation:none} }
 </style>
 </head>
 <body>
@@ -296,7 +327,7 @@ button{font-family:inherit; color:inherit}
         </div>
       </div>
 
-      <section class="panel" aria-live="polite">
+      <section class="panel" id="day-panel" aria-live="polite">
         <div class="panel-head" id="panel-head">
           <h3 id="panel-title">다가오는 일정</h3>
           <span class="count" id="panel-count"></span>
@@ -313,7 +344,7 @@ button{font-family:inherit; color:inherit}
 
   <section class="trust" aria-labelledby="trust-title">
     <h2 id="trust-title">수집 중인 기관</h2>
-    <p class="lead">진안 곳곳의 공개 게시판 7곳을 매일 아침 자동으로 모으고 있어요. 못 더한 곳은 솔직하게 표시합니다.</p>
+    <p class="lead">진안 곳곳의 공개 게시판 6곳을 매일 아침 자동으로 모으고 있어요. 못 더한 곳은 솔직하게 표시합니다.</p>
     <ul class="sources" id="sources"></ul>
     <p class="checked" id="checked-at"></p>
     <p class="report">빠진 행사 제보: 포스터 사진과 함께 알려 주세요.</p>
@@ -323,6 +354,20 @@ button{font-family:inherit; color:inherit}
     진안 달력 · <a href="https://jin-an.kr">jin-an.kr</a> · 지역청년문화 사회적협동조합 해볼락이 만들고 있습니다<br>
     수집된 내용은 각 기관의 원문 공지를 옮긴 것으로, 자세한 사항은 ‘원문 보기’에서 확인해 주세요.
   </p>
+</div>
+
+<div class="day-sheet" id="day-sheet" hidden role="dialog" aria-modal="true" aria-labelledby="sheet-title">
+  <div class="sheet-backdrop" id="sheet-backdrop"></div>
+  <div class="sheet-panel" role="document">
+    <div class="grip" aria-hidden="true"></div>
+    <div class="sheet-head">
+      <h2 id="sheet-title"></h2>
+      <span class="count" id="sheet-count"></span>
+      <button class="sheet-close" id="sheet-close" type="button" aria-label="닫기">✕</button>
+    </div>
+    <p class="sheet-sub" id="sheet-sub"></p>
+    <div class="sheet-body" id="sheet-cards"></div>
+  </div>
 </div>
 
 <div class="modal" id="modal" hidden role="dialog" aria-modal="true" aria-labelledby="modal-title">
@@ -406,8 +451,9 @@ function fmtRange(e){
   return out;
 }
 function shortName(t){
-  let s = t.replace(/^진안군\s*/, '').replace(/^20\d{2}\s*/, '');
-  return s.length > 14 ? s.slice(0, 14) + '…' : s;
+  // 연도(2027년 …)는 지우지 않는다 — 앞이 잘려 '년 새해…'처럼 보이던 문제 방지
+  let s = String(t).replace(/^진안군\s+/, '').replace(/\s+/g, ' ').trim();
+  return s.length > 16 ? s.slice(0, 16).trimEnd() + '…' : s;
 }
 
 /* ── 상태 도우미 ────────────────────────────────────────── */
@@ -527,6 +573,80 @@ function renderDayPanel(){
   box.innerHTML = html;
 }
 
+/* ── 날짜 선택 바텀시트 (모바일) ─────────────────────────── */
+let sheetCloseTimer = null;
+let sheetReturnDate = null;
+
+function prefersReduced(){ return window.matchMedia('(prefers-reduced-motion: reduce)').matches; }
+function isMobileView(){ return window.matchMedia('(max-width: 719px)').matches; }
+function sheetOpen(){ return !document.getElementById('day-sheet').hidden; }
+
+function renderSheet(){
+  const k3 = state.selected;
+  if (!k3) return;
+  const evs = eventsOn(k3, filtered());
+  const ty = parseDate(todayKey()).y;
+  document.getElementById('sheet-title').textContent = fmtLong(k3, parseDate(k3).y !== ty);
+  document.getElementById('sheet-count').textContent = evs.length + '건';
+  document.getElementById('sheet-sub').textContent = evs.length ? '카드를 누르면 자세히 보여요.' : '';
+  const box = document.getElementById('sheet-cards');
+  if (evs.length){
+    box.innerHTML = `<div class="cards">${evs.map(e => cardHTML(e)).join('')}</div>`;
+  } else {
+    box.innerHTML = '<div class="empty">이날 등록된 일정이 없어요.</div><button type="button" class="btn ghost sheet-upcoming" id="sheet-upcoming">다가오는 일정 보기</button>';
+  }
+  box.scrollTop = 0;
+}
+
+function openDaySheet(k3){
+  const sh = document.getElementById('day-sheet');
+  clearTimeout(sheetCloseTimer);
+  const alreadyOpen = !sh.hidden && sh.classList.contains('is-open');
+  state.selected = k3;
+  renderCalendar();
+  renderDayPanel();
+  renderSheet();
+  if (alreadyOpen){
+    sh.classList.remove('swap'); void sh.offsetWidth; sh.classList.add('swap');
+    return;
+  }
+  if (sh.hidden){
+    sheetReturnDate = k3;
+    sh.hidden = false;
+    document.body.style.overflow = 'hidden';
+    requestAnimationFrame(() => requestAnimationFrame(() => sh.classList.add('is-open')));
+  } else {
+    requestAnimationFrame(() => sh.classList.add('is-open'));
+  }
+  document.getElementById('sheet-close').focus({ preventScroll: true });
+}
+
+function closeDaySheet(opts){
+  opts = opts || {};
+  const sh = document.getElementById('day-sheet');
+  if (sh.hidden) return;
+  if (!opts.keepSelection) state.selected = null;
+  sh.classList.remove('is-open', 'swap');
+  clearTimeout(sheetCloseTimer);
+  const done = () => {
+    sh.hidden = true;
+    const modal = document.getElementById('modal');
+    document.body.style.overflow = modal.hidden ? '' : 'hidden';
+    if (!opts.noRender){ renderCalendar(); renderDayPanel(); }
+    if (opts.scrollToPanel){
+      const panel = document.getElementById('day-panel');
+      panel.classList.remove('flash'); void panel.offsetWidth; panel.classList.add('flash');
+      panel.scrollIntoView({ behavior: prefersReduced() ? 'auto' : 'smooth', block: 'start' });
+    }
+    if (!opts.noFocus && sheetReturnDate){
+      const el = document.querySelector(`#cal-grid button.cell[data-date="${sheetReturnDate}"]`);
+      if (el) el.focus({ preventScroll: true });
+    }
+  };
+  if (opts.immediate || prefersReduced()) done();
+  else sheetCloseTimer = setTimeout(done, 240);
+}
+
 /* ── 렌더: 목록 보기 ─────────────────────────────────────── */
 function renderListView(){
   const box = document.getElementById('list-events');
@@ -594,6 +714,7 @@ function setTab(t){
   document.querySelectorAll('.tab').forEach(b => b.setAttribute('aria-selected', String(b.dataset.tab === t)));
   try { localStorage.setItem('jinan-cal-tab', t); } catch (e) {}
   renderView();
+  if (sheetOpen()) renderSheet();
 }
 function setView(v){
   state.view = v === 'list' ? 'list' : 'calendar';
@@ -606,6 +727,7 @@ function changeMonth(delta){
   if (m > 12){ m = 1; y += 1; }
   state.month = { y, m };
   state.selected = null;
+  if (sheetOpen()) closeDaySheet({ keepSelection: true, immediate: true, noRender: true, noFocus: true });
   renderView();
 }
 function goToday(){
@@ -613,6 +735,7 @@ function goToday(){
   state.month = { y: p.y, m: p.m };
   state.selected = null;
   state.view = 'calendar';
+  if (sheetOpen()) closeDaySheet({ keepSelection: true, immediate: true, noRender: true, noFocus: true });
   renderView();
   window.scrollTo({ top: 0, behavior: 'smooth' });
 }
@@ -664,9 +787,9 @@ function closeModal(){
   const modal = document.getElementById('modal');
   if (modal.hidden) return;
   modal.hidden = true;
-  document.body.style.overflow = '';
+  document.body.style.overflow = sheetOpen() ? 'hidden' : '';
   try { history.replaceState(null, '', location.pathname + location.search); } catch (err) {}
-  if (lastFocus && lastFocus.focus) lastFocus.focus();
+  if (lastFocus && lastFocus.focus && document.contains(lastFocus)) lastFocus.focus({ preventScroll: true });
 }
 
 let toastTimer = null;
@@ -707,9 +830,17 @@ function bind(){
     const btn = ev.target.closest('button.cell');
     if (!btn || btn.classList.contains('other')) return;
     const k3 = btn.dataset.date;
-    state.selected = state.selected === k3 ? null : k3;
+    if (isMobileView()){
+      openDaySheet(k3);
+      return;
+    }
+    // PC: 선택 강조 + 아래 패널로 부드럽게 스크롤 + 잠깐 강조
+    state.selected = k3;
     renderCalendar();
     renderDayPanel();
+    const panel = document.getElementById('day-panel');
+    panel.classList.remove('flash'); void panel.offsetWidth; panel.classList.add('flash');
+    panel.scrollIntoView({ behavior: prefersReduced() ? 'auto' : 'smooth', block: 'start' });
   });
 
   document.body.addEventListener('click', ev => {
@@ -717,10 +848,28 @@ function bind(){
     if (card && card.dataset.id){ openModal(card.dataset.id); }
   });
 
+  document.getElementById('sheet-close').addEventListener('click', () => closeDaySheet());
+  document.getElementById('sheet-backdrop').addEventListener('click', () => closeDaySheet());
+  document.getElementById('sheet-cards').addEventListener('click', ev => {
+    if (!ev.target.closest('#sheet-upcoming')) return;
+    closeDaySheet({ immediate: true, scrollToPanel: true, noFocus: true });
+  });
+
   document.getElementById('modal-close').addEventListener('click', closeModal);
   document.getElementById('modal-backdrop').addEventListener('click', closeModal);
   document.getElementById('modal-share').addEventListener('click', shareEvent);
-  document.addEventListener('keydown', ev => { if (ev.key === 'Escape') closeModal(); });
+  document.addEventListener('keydown', ev => {
+    if (ev.key !== 'Escape') return;
+    if (!document.getElementById('modal').hidden){ closeModal(); return; }
+    if (sheetOpen()) closeDaySheet();
+  });
+
+  const mqMobile = window.matchMedia('(max-width: 719px)');
+  if (mqMobile.addEventListener){
+    mqMobile.addEventListener('change', e => {
+      if (!e.matches && sheetOpen()) closeDaySheet({ immediate: true });
+    });
+  }
 
   window.addEventListener('hashchange', () => {
     const m = /^#event=(.+)$/.exec(location.hash || '');
