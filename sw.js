@@ -2,7 +2,7 @@
  * 같은 출처(same-origin) GET만 다룬다. 외부 링크는 건드리지 않는다.
  * data/events.json · data/sources.json 은 HTTP 캐시를 건너뛰고(no-store) 매번 새로 받는다.
  */
-const CACHE = 'jinan-calendar-v2';
+const CACHE = 'jinan-calendar-v3';
 const SHELL = [
   '/', '/index.html', '/manifest.json',
   '/icon-192.png', '/icon-512.png', '/icon-maskable-512.png',

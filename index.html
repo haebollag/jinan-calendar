@@ -320,6 +320,46 @@ button{font-family:inherit; color:inherit}
 .day-sheet .sheet-body .empty{margin-top:0}
 .day-sheet .sheet-upcoming{width:100%; margin-top:10px}
 @media (prefers-reduced-motion:reduce){ .day-sheet .sheet-backdrop, .day-sheet .sheet-panel, .day-sheet.swap .sheet-head h2{transition:none; animation:none} }
+
+/* ── 홈 화면에 추가(앱 설치) 버튼 ───────────── */
+.install-bar[hidden]{display:none}
+.install-bar{display:flex; align-items:center; gap:8px; margin:0 0 10px; padding:7px 8px 7px 12px; border:1px solid var(--line); border-radius:14px; background:var(--surface); box-shadow:var(--card-shadow); font-size:12.5px; font-weight:700; color:var(--ink)}
+.ib-ico{flex:none; display:inline-flex; color:var(--muted)}
+.ib-ico svg{display:block}
+.ib-txt{flex:1 1 0; min-width:0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; color:var(--muted); font-weight:600; letter-spacing:-.01em}
+.ib-btn{flex:none; min-height:36px; padding:0 13px; border-radius:999px; border:0; background:var(--btn-bg); color:var(--btn-ink); font-size:12.5px; font-weight:700; cursor:pointer; white-space:nowrap; font-family:inherit}
+.ib-btn:active{transform:scale(.97)}
+.ib-btn:focus-visible{outline:none; box-shadow:0 0 0 3px var(--focus)}
+
+@media (min-width:720px){
+  .install-bar{margin:0; padding:0; border:0; background:transparent; box-shadow:none}
+  .install-bar .ib-ico, .install-bar .ib-txt{display:none}
+  .install-bar .ib-btn{min-height:34px; padding:0 14px; border:1px solid var(--line); background:var(--surface); color:var(--ink); font-weight:700; box-shadow:0 1px 2px rgba(16,24,40,.04)}
+  .install-bar .ib-btn:hover{background:var(--surface-2); border-color:var(--line-2)}
+}
+
+/* ── 홈 화면에 추가(앱 설치) 2컷 안내 시트 ── */
+.ig-backdrop[hidden]{display:none}
+.ig-backdrop{position:fixed; inset:0; z-index:150; display:flex; align-items:flex-end; justify-content:center; background:var(--dim)}
+@media (min-width:720px){ .ig-backdrop{align-items:center; padding:20px} }
+.ig-sheet{position:relative; width:100%; max-width:480px; max-height:88dvh; overflow-y:auto; -webkit-overflow-scrolling:touch; background:var(--surface); color:var(--ink); border-radius:22px 22px 0 0; padding:20px 18px calc(18px + env(safe-area-inset-bottom)); box-shadow:0 -10px 40px rgba(0,0,0,.24); animation:ig-up .2s cubic-bezier(.2,.8,.2,1)}
+@media (min-width:720px){ .ig-sheet{border-radius:22px; padding-bottom:18px} }
+@keyframes ig-up{from{transform:translateY(18px); opacity:.5} to{transform:none; opacity:1}}
+@media (prefers-reduced-motion:reduce){ .ig-sheet{animation:none} }
+.ig-x{position:absolute; top:10px; right:10px; width:36px; height:36px; border-radius:50%; border:1px solid var(--line); background:var(--surface-2); color:var(--ink); font-size:15px; cursor:pointer; line-height:1}
+.ig-sheet h2{margin:0 40px 6px 0; font-size:19px; font-weight:800; letter-spacing:-.025em; line-height:1.3; word-break:keep-all}
+.ig-lead{margin:0 0 12px; font-size:14px; color:var(--muted); line-height:1.45; word-break:keep-all}
+.ig-kakao{margin:0 0 12px; padding:10px 12px; border-radius:12px; background:var(--warn-bg); color:var(--warn); font-size:13px; font-weight:700; line-height:1.5; word-break:keep-all}
+.ig-steps{list-style:none; margin:0 0 12px; padding:0; display:flex; flex-direction:column; gap:8px}
+.ig-steps li{display:flex; align-items:flex-start; gap:10px; padding:12px; border-radius:14px; background:var(--surface-2); font-size:15px; line-height:1.45}
+.ig-num{flex:none; width:26px; height:26px; border-radius:50%; background:var(--btn-bg); color:var(--btn-ink); display:flex; align-items:center; justify-content:center; font-size:13px; font-weight:800}
+.ig-steps b{display:block; font-weight:700; overflow-wrap:anywhere; word-break:keep-all}
+.ig-sub{display:block; margin-top:2px; font-size:12.5px; color:var(--muted); font-weight:500; line-height:1.45; word-break:keep-all}
+.ig-note{margin:0 0 14px; font-size:12px; color:var(--muted); line-height:1.5; word-break:keep-all}
+.ig-actions{display:flex; align-items:center; gap:8px}
+.ig-never{flex:none; border:0; background:transparent; color:var(--muted); font-size:12.5px; font-weight:600; text-decoration:underline; text-underline-offset:2px; padding:10px 4px; cursor:pointer; font-family:inherit}
+.ig-ok{flex:1; min-height:48px; border:0; border-radius:13px; background:var(--btn-bg); color:var(--btn-ink); font-size:15px; font-weight:700; cursor:pointer; font-family:inherit}
+.ig-x:focus-visible,.ig-never:focus-visible,.ig-ok:focus-visible{outline:none; box-shadow:0 0 0 3px var(--focus)}
 </style>
 </head>
 <body>
@@ -338,6 +378,12 @@ button{font-family:inherit; color:inherit}
     </div>
     <button class="today-chip" id="today-btn" type="button" title="오늘로 이동"><span id="today-chip">오늘</span></button>
   </header>
+
+  <div class="install-bar" id="installBar" hidden>
+    <span class="ib-ico" aria-hidden="true"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v11"/><path d="m7 10 5 5 5-5"/><path d="M5 20h14"/></svg></span>
+    <span class="ib-txt">홈 화면에 추가하면 앱처럼 열려요</span>
+    <button type="button" class="ib-btn" id="installBtn" title="홈 화면에 추가">앱 설치</button>
+  </div>
 
   <div class="tabs-bar" id="tabs-bar">
     <div class="tabs" role="tablist" aria-label="행사 분류">
@@ -436,6 +482,24 @@ button{font-family:inherit; color:inherit}
   </div>
 </div>
 <div class="toast" id="toast" hidden role="status"></div>
+
+<div class="ig-backdrop" id="installGuide" hidden>
+  <div class="ig-sheet" role="dialog" aria-modal="true" aria-labelledby="ig-title">
+    <button type="button" class="ig-x" data-ig-close aria-label="닫기">✕</button>
+    <h2 id="ig-title">홈 화면에 추가해서 앱처럼 쓰기</h2>
+    <p class="ig-lead" id="ig-lead">아이폰 사파리에서는 아래 두 단계면 돼요.</p>
+    <p class="ig-kakao" id="ig-kakao" hidden></p>
+    <ol class="ig-steps">
+      <li><span class="ig-num">1</span><div><b id="ig-step1"></b><span class="ig-sub" id="ig-step1sub"></span></div></li>
+      <li><span class="ig-num">2</span><div><b id="ig-step2"></b><span class="ig-sub" id="ig-step2sub"></span></div></li>
+    </ol>
+    <p class="ig-note" id="ig-note">안내가 다르게 보이면 브라우저 메뉴의 ‘홈 화면에 추가·앱 설치’를 찾아 주세요.</p>
+    <div class="ig-actions">
+      <button type="button" class="ig-never" id="ig-never">다시 보지 않기</button>
+      <button type="button" class="ig-ok" data-ig-close>확인했어요</button>
+    </div>
+  </div>
+</div>
 
 <script>
 'use strict';
@@ -979,6 +1043,155 @@ async function load(){
     app.hidden = true;
   }
 }
+
+/* ── 홈 화면에 추가(앱 설치) — 버튼 + 플랫폼별 2컷 안내 ── */
+(function(){
+  var btn = document.getElementById('installBtn');
+  var guide = document.getElementById('installGuide');
+  if (!guide) return;
+  var DISMISS_KEY = 'jinan-calendar-install-dismissed';
+  var deferred = null;
+  var accepted = false;
+
+  function $(id){ return document.getElementById(id); }
+  function setText(id, txt){ var n = $(id); if (n) n.textContent = txt; }
+  function isStandalone(){
+    try{
+      if (window.matchMedia && (window.matchMedia('(display-mode: standalone)').matches || window.matchMedia('(display-mode: fullscreen)').matches || window.matchMedia('(display-mode: minimal-ui)').matches)) return true;
+      if (window.navigator && window.navigator.standalone === true) return true;
+    }catch(e){}
+    return false;
+  }
+  function isDismissed(){
+    try{ return localStorage.getItem(DISMISS_KEY) === '1'; }catch(e){ return false; }
+  }
+  function detect(){
+    var nav = window.navigator || {};
+    var ua = nav.userAgent || '';
+    var ios = /iphone|ipad|ipod/i.test(ua) || (nav.platform === 'MacIntel' && (nav.maxTouchPoints || 0) > 1);
+    var android = /android/i.test(ua);
+    return {
+      ios: ios, android: android,
+      kakao: /kakaotalk/i.test(ua),
+      samsung: /samsungbrowser/i.test(ua),
+      iosChrome: ios && /crios/i.test(ua),
+      iosFirefox: ios && /fxios/i.test(ua)
+    };
+  }
+  function applyGuide(){
+    var d = detect();
+    var lead = '아이폰 사파리에서는 아래 두 단계면 돼요.';
+    var s1 = '공유(□↑) 버튼을 누르세요.';
+    var s1s = '사파리 주소창 근처의 공유 버튼이에요.';
+    var s2 = '메뉴에서 ‘홈 화면에 추가’를 누르세요.';
+    var s2s = '메뉴를 아래로 내리면 있어요. ‘추가’를 누르면 끝!';
+    if (d.ios) {
+      if (d.iosChrome) {
+        lead = '아이폰 크롬에서는 아래 두 단계면 돼요.';
+        s1 = '주소창 옆 공유 버튼을 누르세요.'; s1s = '크롬 주소창 오른쪽의 공유 버튼이에요.';
+        s2 = '메뉴를 아래로 내려 ‘홈 화면에 추가’를 누르세요.'; s2s = '항목이 안 보이면 ‘Safari로 열기’로 연 뒤 추가해도 돼요.';
+      } else if (d.iosFirefox) {
+        lead = '아이폰 파이어폭스에서는 아래 두 단계면 돼요.';
+        s1 = '공유 버튼을 누르세요.'; s1s = '주소창 옆 공유 버튼이에요.';
+        s2 = '‘홈 화면에 추가’를 누르세요.'; s2s = '메뉴를 아래로 내리면 있어요.';
+      }
+    } else if (d.android) {
+      if (d.samsung) {
+        lead = '삼성 인터넷에서는 아래 두 단계면 돼요.';
+        s1 = '오른쪽 위 ≡ 메뉴를 누르세요.'; s1s = '주소창 오른쪽의 세 줄(≡) 메뉴예요.';
+        s2 = '‘홈 화면에 추가’를 누르세요.'; s2s = '‘앱 설치’라고 적혀 있을 수도 있어요.';
+      } else {
+        lead = '안드로이드 크롬·엣지에서는 아래 두 단계면 돼요.';
+        s1 = '오른쪽 위 ⋮ 메뉴를 누르세요.'; s1s = '엣지·일부 브라우저는 ≡ 또는 … 로 보여요.';
+        s2 = '‘앱 설치’ 또는 ‘홈 화면에 추가’를 누르세요.'; s2s = '목록을 내리면 있어요.';
+      }
+    } else {
+      lead = 'PC 브라우저에서는 아래 두 단계면 돼요.';
+      s1 = '주소창 오른쪽의 설치 아이콘을 누르세요.'; s1s = '아이콘이 없으면 ⋮ 메뉴를 여세요.';
+      s2 = '‘앱 설치’를 누르세요.'; s2s = 'Chrome·Edge는 메뉴의 ‘저장 및 공유 → 앱 설치’로도 돼요.';
+    }
+    setText('ig-lead', lead);
+    setText('ig-step1', s1); setText('ig-step1sub', s1s);
+    setText('ig-step2', s2); setText('ig-step2sub', s2s);
+    var kakao = $('ig-kakao');
+    if (kakao) {
+      if (d.kakao) {
+        kakao.hidden = false;
+        kakao.textContent = d.ios
+          ? '카카오톡 안에서 여셨다면 오른쪽 위 ⋯ 메뉴 → ‘Safari로 열기’를 먼저 눌러 주세요.'
+          : '카카오톡 안에서 여셨다면 오른쪽 위 ⋯ 메뉴 → ‘Chrome으로 열기’(또는 ‘다른 브라우저로 열기’)를 먼저 눌러 주세요.';
+      } else kakao.hidden = true;
+    }
+  }
+  function openGuide(){
+    applyGuide();
+    guide.hidden = false;
+    var ok = guide.querySelector('.ig-ok');
+    if (ok && ok.focus) { try { ok.focus(); } catch (e) {} }
+  }
+  function closeGuide(){ guide.hidden = true; }
+  function refresh(){
+    var show = !isStandalone() && !accepted && (!!deferred || !isDismissed());
+    var bar = document.getElementById('installBar'); if (bar) bar.hidden = !show;
+  }
+  window.addEventListener('beforeinstallprompt', function(e){
+    if (e && e.preventDefault) e.preventDefault();
+    deferred = e;
+    refresh();
+  });
+  window.addEventListener('appinstalled', function(){
+    deferred = null; accepted = true; closeGuide(); refresh();
+  });
+  if (btn) btn.addEventListener('click', function(){
+    if (deferred && typeof deferred.prompt === 'function') {
+      var p = deferred; deferred = null;
+      try {
+        var r = p.prompt();
+        if (r && typeof r.catch === 'function') r.catch(function(){});
+        var c = p.userChoice;
+        if (c && typeof c.then === 'function') {
+          c.then(function(ch){ if (ch && ch.outcome === 'accepted') accepted = true; refresh(); }, function(){ refresh(); });
+        } else refresh();
+      } catch (err) { refresh(); openGuide(); }
+    } else {
+      openGuide();
+    }
+  });
+  guide.addEventListener('click', function(e){
+    var t = e.target;
+    if (t && t.closest && t.closest('[data-ig-close]')) closeGuide();
+    else if (t === guide) closeGuide();
+  });
+  var never = document.getElementById('ig-never');
+  if (never) never.addEventListener('click', function(){
+    try{ localStorage.setItem(DISMISS_KEY, '1'); }catch(e){}
+    closeGuide(); refresh();
+  });
+  document.addEventListener('keydown', function(e){
+    if (e.key === 'Escape' && !guide.hidden) closeGuide();
+  });
+  try {
+    var mq = window.matchMedia && window.matchMedia('(display-mode: standalone)');
+    if (mq && mq.addEventListener) mq.addEventListener('change', refresh);
+    else if (mq && mq.addListener) mq.addListener(refresh);
+  } catch (e) {}
+  refresh();
+})();
+
+/* 데스크톱(≥720px)에서는 설치 버튼을 헤더 오른쪽에 컴팩트하게 둔다(달력이 첫 화면에 그대로 들어오게) */
+(function(){
+  var hero = document.querySelector('.hero');
+  var bar = document.getElementById('installBar');
+  var tabs = document.getElementById('tabs-bar');
+  if (!hero || !bar || !tabs) return;
+  function place(){
+    var desktop = window.matchMedia && window.matchMedia('(min-width: 720px)').matches;
+    if (desktop) { if (bar.parentNode !== hero) hero.appendChild(bar); }
+    else if (bar.nextElementSibling !== tabs) tabs.parentNode.insertBefore(bar, tabs);
+  }
+  place();
+  window.addEventListener('resize', place);
+})();
 
 bind();
 load();
