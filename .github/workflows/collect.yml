@@ -27,7 +27,8 @@ jobs:
           git config user.name github-actions[bot]
           git config user.email 41898282+github-actions[bot]@users.noreply.github.com
           git add data/events.json data/sources.json
-          git diff --cached --quiet || (git commit -m "chore(data): 진안 달력 자동 수집 $(TZ=Asia/Seoul date +'%Y-%m-%d %H:%M') KST" && git push)
+          git diff --cached --quiet || (git commit -m "chore(data): 진안 달력 자동 수집 $(TZ=Asia/Seoul date +'%Y-%m-%d %H:%M') KST" && git pull --rebase && git push)
       - name: Fail when collector reports a problem
         if: steps.collect.outcome == 'failure'
         run: exit 1
+
