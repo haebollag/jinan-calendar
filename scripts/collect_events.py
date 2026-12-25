@@ -158,8 +158,16 @@ def classify(title: str, body: str) -> str | None:
 # HTTP
 # --------------------------------------------------------------------------- #
 def http_get(url: str, timeout: int = TIMEOUT) -> requests.Response:
-    r = requests.get(url, headers=HEADERS, timeout=timeout)
-    return r
+    """GET 한 번, 연결이 불안정해 실패하면 2초 뒤 한 번 더 시도한다."""
+    last = None
+    for attempt in range(2):
+        try:
+            return requests.get(url, headers=HEADERS, timeout=timeout)
+        except requests.RequestException as e:  # 타임아웃·연결 끊김은 한 번 재시도
+            last = e
+            if attempt == 0:
+                time.sleep(2)
+    raise last
 
 
 def fetch_soup(url: str, timeout: int = TIMEOUT) -> BeautifulSoup:

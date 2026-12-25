@@ -65,8 +65,13 @@ preview/                 검증 스크린샷
 
 1. `pip install -r scripts/requirements.txt`
 2. `python3 scripts/collect_events.py` → `data/events.json` · `data/sources.json` 갱신
-3. 바뀐 데이터를 커밋·푸시 (푸시되면 Azure Static Web Apps가 자동 재배포)
-4. 수집기가 실패(0건 또는 오류 기관 3곳 이상)를 보고하면 워크플로도 실패 처리
+3. 바뀐 데이터를 커밋·푸시(`git pull --rebase` 후)
+4. 바뀐 것이 있으면 **Azure Static Web Apps에 바로 배포** (`Azure/static-web-apps-deploy@v1`)
+   — Actions의 `GITHUB_TOKEN` 푸시는 다른 워크플로를 깨우지 않으므로, 배포 단계를 이 워크플로 안에 둡니다.
+5. 수집기가 실패(0건 또는 오류 기관 3곳 이상)를 보고하면 워크플로도 실패 처리 → GitHub 알림
+
+별도로 Azure가 추가한 `.github/workflows/azure-static-web-apps-purple-wave-04f9e2f10.yml` 은
+`main` 브랜치에 코드가 푸시될 때마다(사람이 올린 커밋) 자동 배포합니다.
 
 ## 화면
 

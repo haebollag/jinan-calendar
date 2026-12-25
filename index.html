@@ -195,15 +195,15 @@ button{font-family:inherit; color:inherit}
 @media (min-width:720px){ .trust{padding:20px 20px 18px} }
 .trust h2{margin:0 0 4px; font-size:16px; font-weight:800; letter-spacing:-.015em}
 .trust .lead{margin:0 0 12px; font-size:12.5px; color:var(--muted)}
-.sources{list-style:none; margin:0; padding:0; display:grid; gap:6px}
+.sources{list-style:none; margin:0; padding:0; display:grid; grid-template-columns:minmax(0,1fr); gap:6px}
 @media (min-width:720px){ .sources{grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px} }
-.source{display:flex; align-items:center; gap:8px; border:1px solid var(--line); border-radius:12px; padding:8px 10px; font-size:12.5px; background:var(--surface2)}
-.source .name{font-weight:700}
+.source{display:flex; align-items:center; flex-wrap:wrap; gap:6px 8px; min-width:0; border:1px solid var(--line); border-radius:12px; padding:8px 10px; font-size:12.5px; background:var(--surface2)}
+.source .name{font-weight:700; min-width:0; overflow-wrap:anywhere}
 .source .st{margin-left:auto; font-weight:800; white-space:nowrap; font-size:11.5px; border-radius:999px; padding:2px 8px}
 .source.ok .st{background:var(--ok-bg); color:var(--ok)}
 .source.error{border-color:var(--err)}
 .source.error .st{background:var(--err-bg); color:var(--err)}
-.source .why{flex-basis:100%; font-size:11.5px; color:var(--muted)}
+.source .why{flex:1 1 100%; min-width:0; font-size:11.5px; color:var(--muted); overflow-wrap:anywhere}
 .trust .checked{margin:12px 0 0; font-size:12px; color:var(--muted)}
 .trust .report{margin:10px 0 0; padding:10px 12px; background:var(--warn-bg); color:var(--warn); border-radius:12px; font-size:12.5px; font-weight:600}
 .foot{margin:24px 0 0; text-align:center; font-size:11.5px; color:var(--muted); line-height:1.7}
