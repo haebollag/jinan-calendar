@@ -78,6 +78,18 @@ def check_data():
         t.ok(bool(e.get("url", "").startswith("http")), f"url 있음: {e['title'][:20]}")
         t.ok(e["start"] <= e["end"], f"start<=end: {e['title'][:22]}")
         t.ok(bool(e.get("org")) and bool(e.get("source_name")), f"org/source_name: {e['title'][:22]}")
+        t.ok(bool(e.get("host")) and bool(e.get("host_basis")), f"주최(host)·근거: {e['title'][:22]}")
+        t.ok(bool(e.get("source_via")) and e.get("source_via_kind") in ("direct", "curation"),
+             f"수집 경로(source_via): {e['title'][:22]}")
+    youth_ev = [e for e in evs if e["source_id"] == "jinan_youth"]
+    t.ok(len(youth_ev) >= 1 and all(e["source_via_kind"] == "curation" and e["source_via"] == "진안군 청년센터 월랑" for e in youth_ev),
+         f"월랑 수집 {len(youth_ev)}건 curation(월랑 경유)")
+    host_diff = [e for e in evs if e.get("host") and e["host"] != e["org"]]
+    print(f"   주최가 게시판 기관과 다른 행사 {len(host_diff)}건:", [(e['host'], e['title'][:18]) for e in host_diff[:5]])
+    t.ok(len(host_diff) >= 1, f"주최 분리된 행사 {len(host_diff)}건")
+    t.ok(any(e.get("host") == "진안군가족센터" for e in evs), "가족센터 행사 → 주최 진안군가족센터")
+    t.ok(not any(e.get("host") == "진안군 청년센터 월랑" for e in evs if e.get("source_id") != "jinan_youth"),
+         "월랑이 아닌 출처에 월랑을 주최로 단정하지 않음")
     t.ok(any(e["needs_check"] for e in evs), "needs_check 항목이 최소 1건")
     t.ok(any(e["category"] == "festival" and e["start"].startswith("2026-12") for e in evs),
          "12월 축제·체험 항목 존재(기본 탭이 비지 않음)")
@@ -134,6 +146,16 @@ def check_page(ctx, label, shot):
     t.ok(sel == "festival", f"[{label}] 기본 선택 탭 = 축제·체험 (실제 {sel})")
     t.ok(page.locator(".tab").count() == 4, f"[{label}] 탭 4개")
     t.ok(page.locator("#month-label").inner_text() == "2026년 12월", f"[{label}] 첫 화면 = 2026년 12월")
+
+    # 진안 포털 돌아가기 링크
+    pl = page.locator(".portal-link")
+    t.ok(pl.count() == 1 and pl.is_visible(), f"[{label}] 상단 진안 포털 링크")
+    t.ok(pl.get_attribute("href") == "https://jin-an.kr" and pl.get_attribute("target") is None, f"[{label}] 포털 링크 href·현재 창 이동")
+    pbx = pl.bounding_box()
+    wrap_x = page.evaluate("document.querySelector('.wrap').getBoundingClientRect().left")
+    t.ok(pbx and pbx["height"] <= 30 and pbx["y"] < 40 and abs(pbx["x"] - wrap_x) < 30,
+         f"[{label}] 포털 링크 슬림 상단 좌측 (h {round(pbx['height']) if pbx else None}, x {round(pbx['x']) if pbx else None})")
+    t.ok(pl.evaluate("el => el.getBoundingClientRect().bottom <= document.querySelector('.hero').getBoundingClientRect().top + 1"), f"[{label}] 포털 링크는 헤더 위")
 
     page.screenshot(path=os.path.join(PREVIEW, shot), full_page=True)
     t.ok(len(errs) == 0, f"[{label}] 콘솔/페이지 오류 0 ({errs[:2]})")
@@ -243,7 +265,7 @@ def check_design(browser):
     t.ok(abs(cells["dotSize"] - 6) <= 0.1, f"[design] 날짜 점 6px ({cells['dotSize']})")
 
     today = page.evaluate("""() => {
-      const c = document.querySelector('button.cell[data-date="2026-12-25"]');
+      const c = document.querySelector('button.cell.today');
       const d = c.querySelector('.dnum');
       const rd = d.getBoundingClientRect(), rc = c.getBoundingClientRect();
       const sd = getComputedStyle(d), sc = getComputedStyle(c);
@@ -284,13 +306,20 @@ def check_design(browser):
     t.ok(m12["dots"] >= 1 and m12["dotBg"] == "rgb(240, 90, 40)", f"[design] 선택 상태에서도 분류 색 점 또렷 ({m12['dots']}개 {m12['dotBg']})")
     page.screenshot(path=os.path.join(PREVIEW, "local_mobile_selected_sat.png"))
 
-    # 일요일 13일 · 오늘(금) 25일도 선택 시 흰 글씨 유지
+    # 일요일 13일 · 오늘도 선택 시 흰 글씨 유지
     page.keyboard.press("Escape")
     t.ok(wait_sheet_closed(page), "[design] 선택 검증용 시트 닫힘")
-    for date, label in [("2026-12-13", "일요일 13일"), ("2026-12-25", "오늘 25일")]:
-        page.click(f'button.cell[data-date="{date}"]')
+    for sel, date, label in [('button.cell[data-date="2026-12-13"]', "2026-12-13", "일요일 13일"), ('button.cell.today', None, "오늘")]:
+        page.click(sel)
         page.wait_for_timeout(420)
-        m = sel_metrics(page, date)
+        if date:
+            m = sel_metrics(page, date)
+        else:
+            m = page.evaluate("""() => {
+              const c = document.querySelector('button.cell.today'); const d = c.querySelector('.dnum');
+              const s = getComputedStyle(d); const r = d.getBoundingClientRect();
+              return {w: r.width, h: r.height, color: s.color, bg: s.backgroundColor};
+            }""")
         t.ok(m["color"] == "rgb(255, 255, 255)" and m["bg"] == "rgb(25, 31, 40)" and m["w"] == 32 and m["h"] == 32,
              f"[design] {label} 선택도 #FFFFFF 원형 배지 ({m['color']} / {m['bg']})")
         page.keyboard.press("Escape")
@@ -311,7 +340,7 @@ def check_design(browser):
     dk = page.evaluate("""() => {
       const g = s => getComputedStyle(document.querySelector(s));
       const on = document.querySelector('.tab[aria-selected="true"]');
-      const td = document.querySelector('button.cell[data-date="2026-12-25"] .dnum');
+      const td = document.querySelector('button.cell.today .dnum');
       return {bodyBg: g('body').backgroundColor, bodyInk: g('body').color, cardBg: g('.cal-card').backgroundColor,
               line: g('.cal-card').borderTopColor, tabBg: getComputedStyle(on).backgroundColor, tabColor: getComputedStyle(on).color,
               todayBg: getComputedStyle(td).backgroundColor,
@@ -351,7 +380,7 @@ def check_design(browser):
     page.wait_for_timeout(300)
     pc = page.evaluate("""() => {
       const hs = [...new Set([...document.querySelectorAll('#cal-grid .cell')].map(c=>Math.round(c.getBoundingClientRect().height*10)/10))];
-      const td = document.querySelector('button.cell[data-date="2026-12-25"] .dnum').getBoundingClientRect();
+      const td = document.querySelector('button.cell.today .dnum').getBoundingClientRect();
       const card = document.querySelector('.cal-card').getBoundingClientRect();
       const nav = document.querySelector('.month-nav').getBoundingClientRect();
       const seg = document.querySelector('.seg').getBoundingClientRect();
@@ -361,7 +390,7 @@ def check_design(browser):
               tabsOneRow: Math.max(...tabs.map(r=>r.top)) - Math.min(...tabs.map(r=>r.top)) <= 1};
     }""")
     t.ok(len(pc["heights"]) == 1, f"[design-pc] 모든 날짜 칸 높이 동일 ({pc['heights']})")
-    t.ok(pc["todayW"] == 30 and pc["todayH"] == 30, f"[design-pc] 오늘 25일 원형 배지 30×30 ({pc['todayW']}×{pc['todayH']})")
+    t.ok(pc["todayW"] == 30 and pc["todayH"] == 30, f"[design-pc] 오늘 원형 배지 30×30 ({pc['todayW']}×{pc['todayH']})")
     t.ok(pc["cardBottom"] <= 800, f"[design-pc] 첫 화면에 달력 전체 표시 (달력 하단 {pc['cardBottom']}px <= 800)")
     t.ok(pc["toolbarSameRow"] and pc["tabsOneRow"], "[design-pc] 툴바·탭 각각 1줄")
     t.ok(page.locator('button.cell[data-date="2026-12-12"] .names').is_visible(), "[design-pc] PC 이름줄 표시")
@@ -378,6 +407,68 @@ def check_design(browser):
     sw = page.evaluate("document.documentElement.scrollWidth"); cw = page.evaluate("document.documentElement.clientWidth")
     t.ok(sw <= cw, f"[design-pc] 가로 넘침 0px ({sw} <= {cw})")
     t.ok(len(errs) == 0, f"[design-pc] 콘솔 오류 0 ({errs[:2]})")
+    ctx.close()
+
+
+def check_hosts(browser):
+    """주최·운영 기관 vs 수집 경로(월랑 경유) 분리 표기 검증."""
+    print("== 6. 주최·수집 경로 분리 (월랑 경유)")
+    ctx = new_context(browser, 390, 844, "light")
+    page = ctx.new_page()
+    errs = []
+    page.on("console", lambda m: errs.append("console: " + m.text) if m.type == "error" else None)
+    page.on("pageerror", lambda e: errs.append("pageerror: " + str(e)))
+    page.goto(BASE + "/", wait_until="networkidle")
+    page.wait_for_selector("#app:not([hidden])")
+    page.wait_for_timeout(250)
+
+    # 12/16 (주민참여 탭) — 진안군 청년센터 월랑 수집 글
+    page.click('.tab[data-tab="civic"]')
+    page.wait_for_timeout(150)
+    page.click('button.cell[data-date="2026-12-16"]')
+    page.wait_for_timeout(420)
+    t.ok(sheet_visible(page), "[host] 16일 바텀시트 열림")
+    ycard = page.locator('#sheet-cards .card:has-text("진안군 청년협의체")').first
+    ytxt = ycard.inner_text()
+    t.ok("주최 진안군 청년센터 월랑" in ytxt, f"[host] 월랑 글 카드 주최 표시 ({ytxt.replace(chr(10), ' | ')[:70]})")
+    t.ok("월랑 경유" in ytxt, "[host] 월랑 글 카드 '월랑 경유' 태그")
+    ycard.click()
+    page.wait_for_selector("#modal:not([hidden])")
+    page.wait_for_timeout(200)
+    mt = page.locator("#modal").inner_text()
+    t.ok("주최" in mt and "진안군 청년센터 월랑" in mt, "[host] 모달 주최 행")
+    t.ok("수집 경로" in mt and "월랑 경유" in mt, "[host] 모달 수집 경로 · 월랑 경유")
+    page.screenshot(path=os.path.join(PREVIEW, "local_mobile_modal_host_youth.png"))
+    page.keyboard.press("Escape")
+    page.wait_for_timeout(150)
+    page.click("#sheet-close")
+    page.wait_for_timeout(420)
+
+    # 12/23 (축제 탭) — 진안군청 공지에 올라온 가족센터 행사 (주최 ≠ 게시판 기관)
+    page.click('.tab[data-tab="festival"]')
+    page.wait_for_timeout(150)
+    page.click('button.cell[data-date="2026-12-23"]')
+    page.wait_for_timeout(420)
+    t.ok(sheet_visible(page), "[host] 23일 바텀시트 열림")
+    fcard = page.locator('#sheet-cards .card:has-text("크리스마스케익")').first
+    ftxt = fcard.inner_text()
+    t.ok("주최 진안군가족센터" in ftxt, f"[host] 가족센터 카드 주최 표시 ({ftxt.replace(chr(10), ' | ')[:70]})")
+    t.ok("월랑 경유" not in ftxt, "[host] 가족센터 카드에는 월랑 경유 없음")
+    fcard.click()
+    page.wait_for_selector("#modal:not([hidden])")
+    page.wait_for_timeout(200)
+    mt2 = page.locator("#modal").inner_text()
+    t.ok("주최" in mt2 and "진안군가족센터" in mt2, "[host] 모달 주최=진안군가족센터")
+    t.ok("수집 경로" in mt2 and "진안군청 공지사항" in mt2, "[host] 모달 수집 경로=진안군청 공지사항")
+    t.ok("원문 본문" in mt2 or "원문 제목" in mt2, "[host] 주최 판별 근거 표시")
+    page.screenshot(path=os.path.join(PREVIEW, "local_mobile_modal_host_family.png"))
+    page.keyboard.press("Escape")
+    page.wait_for_timeout(150)
+    page.click("#sheet-close")
+    page.wait_for_timeout(420)
+    ovx = page.evaluate("document.documentElement.scrollWidth - document.documentElement.clientWidth")
+    t.ok(ovx <= 0, f"[host] 가로 넘침 0px ({ovx})")
+    t.ok(len(errs) == 0, f"[host] 콘솔 오류 0 ({errs[:2]})")
     ctx.close()
 
 
@@ -689,6 +780,7 @@ def main():
         ctx.close()
 
         check_design(browser)
+        check_hosts(browser)
 
         browser.close()
     srv.shutdown()

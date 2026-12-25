@@ -160,6 +160,11 @@ def check_browser(pw):
 
     t.ok(page.locator(".tab[aria-selected='true']").get_attribute("data-tab") == "festival", "기본 탭 = 축제·체험")
     t.ok(page.locator("#month-label").inner_text() == "2026년 12월", "첫 화면 2026년 12월")
+    pl = page.locator(".portal-link")
+    t.ok(pl.count() == 1 and pl.is_visible() and pl.get_attribute("href") == "https://jin-an.kr" and pl.get_attribute("target") is None,
+         "상단 ‹ 진안 포털 링크(https://jin-an.kr · 현재 창 이동)")
+    t.ok(pl.bounding_box()["height"] <= 30, f"포털 링크 슬림 높이 {pl.bounding_box()['height']:.0f}px")
+    page.screenshot(path=os.path.join(PREVIEW, "live_cal_back_to_portal.png"), full_page=False)
     t.ok(page.locator('button.cell[data-date="2026-12-12"] .dots i').count() >= 1, "12일 축제 점 표시")
     sw = page.evaluate("document.documentElement.scrollWidth")
     cw = page.evaluate("document.documentElement.clientWidth")
@@ -173,7 +178,7 @@ def check_browser(pw):
     a = page.evaluate("""() => {
       const g = s => getComputedStyle(document.querySelector(s));
       const on = document.querySelector('.tab[aria-selected="true"]');
-      const td = document.querySelector('button.cell[data-date="2026-12-25"]');
+      const td = document.querySelector('button.cell.today');
       const tdd = td.querySelector('.dnum').getBoundingClientRect();
       const hs = [...new Set([...document.querySelectorAll('#cal-grid .cell')].map(c => Math.round(c.getBoundingClientRect().height * 10) / 10))];
       const nav = document.querySelector('.month-nav').getBoundingClientRect();
@@ -312,7 +317,7 @@ def check_browser(pw):
     da = page.evaluate("""() => {
       const g = s => getComputedStyle(document.querySelector(s));
       const card = document.querySelector('.cal-card').getBoundingClientRect();
-      const td = document.querySelector('button.cell[data-date="2026-12-25"] .dnum').getBoundingClientRect();
+      const td = document.querySelector('button.cell.today .dnum').getBoundingClientRect();
       const hs = [...new Set([...document.querySelectorAll('#cal-grid .cell')].map(c => Math.round(c.getBoundingClientRect().height * 10) / 10))];
       return {bg: g('body').backgroundColor, cardBg: g('.cal-card').backgroundColor, cells: hs,
               cardBottom: Math.round(card.bottom), todayW: td.width, todayH: td.height};
@@ -368,7 +373,7 @@ def check_browser(pw):
     dk = page.evaluate("""() => {
       const g = s => getComputedStyle(document.querySelector(s));
       const on = document.querySelector('.tab[aria-selected="true"]');
-      const td = document.querySelector('button.cell[data-date="2026-12-25"] .dnum');
+      const td = document.querySelector('button.cell.today .dnum');
       const hs = [...new Set([...document.querySelectorAll('#cal-grid .cell')].map(c => Math.round(c.getBoundingClientRect().height * 10) / 10))];
       return {bg: g('body').backgroundColor, cardBg: g('.cal-card').backgroundColor, ink: g('body').color,
               line: g('.cal-card').borderTopColor,
@@ -400,6 +405,48 @@ def check_browser(pw):
     t.ok(sw3 <= cw3, f"A안 다크 가로 넘침 0 ({sw3} <= {cw3})")
     t.ok(len(errs3) == 0, f"A안 다크 콘솔/페이지 오류 0 ({errs3[:2]})")
     ctx.close()
+
+    # ── 주최 vs 수집 경로(월랑 경유) 라이브 확인 ──
+    print("== 3. 주최·수집 경로 분리 (라이브)")
+    ctx4 = browser.new_context(viewport={"width": 390, "height": 844}, device_scale_factor=2, color_scheme="light")
+    p4 = ctx4.new_page()
+    e4 = []
+    p4.on("console", lambda m: e4.append(m.text) if m.type == "error" else None)
+    p4.on("pageerror", lambda e: e4.append(str(e)))
+    p4.goto(BASE + "/", wait_until="networkidle")
+    p4.wait_for_selector("#app:not([hidden])")
+    p4.wait_for_timeout(300)
+    p4.click('.tab[data-tab="civic"]')
+    p4.wait_for_timeout(150)
+    p4.click('button.cell[data-date="2026-12-16"]')
+    p4.wait_for_timeout(450)
+    ytxt = p4.locator('#sheet-cards .card:has-text("진안군 청년협의체")').first.inner_text()
+    t.ok("주최 진안군 청년센터 월랑" in ytxt and "월랑 경유" in ytxt, "월랑 수집 카드: 주최 + 월랑 경유")
+    p4.screenshot(path=os.path.join(PREVIEW, "live_cal_sheet_host_youth.png"), full_page=False)
+    p4.locator('#sheet-cards .card:has-text("진안군 청년협의체")').first.click()
+    p4.wait_for_selector("#modal:not([hidden])")
+    p4.wait_for_timeout(200)
+    mt = p4.locator("#modal").inner_text()
+    t.ok("주최" in mt and "수집 경로" in mt and "월랑 경유" in mt, "월랑 글 모달: 주최·수집 경로(월랑 경유)")
+    p4.screenshot(path=os.path.join(PREVIEW, "live_cal_modal_host_youth.png"), full_page=False)
+    p4.keyboard.press("Escape")
+    p4.wait_for_timeout(150)
+    p4.click("#sheet-close")
+    p4.wait_for_timeout(450)
+    p4.click('.tab[data-tab="festival"]')
+    p4.wait_for_timeout(150)
+    p4.click('button.cell[data-date="2026-12-23"]')
+    p4.wait_for_timeout(450)
+    ftxt = p4.locator('#sheet-cards .card:has-text("크리스마스케익")').first.inner_text()
+    t.ok("주최 진안군가족센터" in ftxt and "월랑 경유" not in ftxt, "가족센터 카드: 주최 진안군가족센터(월랑 경유 없음)")
+    p4.locator('#sheet-cards .card:has-text("크리스마스케익")').first.click()
+    p4.wait_for_selector("#modal:not([hidden])")
+    p4.wait_for_timeout(200)
+    mt2 = p4.locator("#modal").inner_text()
+    t.ok("진안군가족센터" in mt2 and "진안군청 공지사항" in mt2, "가족센터 모달: 주최 vs 수집 경로(진안군청 공지사항)")
+    p4.screenshot(path=os.path.join(PREVIEW, "live_cal_modal_host_family.png"), full_page=False)
+    t.ok(len(e4) == 0, f"주최 검증 콘솔 오류 0 ({e4[:2]})")
+    ctx4.close()
 
     browser.close()
 

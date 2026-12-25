@@ -532,7 +532,13 @@ def fetch_detail_jinan(url: str) -> dict:
     body = con.get_text("\n", strip=True) if con else ""
     h4 = soup.select_one(".titleField h4")
     full_title = h4.get_text(" ", strip=True).strip() if h4 else ""
-    return {"body": body, "full_title": full_title}
+    dept = ""
+    li = soup.select_one(".titleField li.t-3")
+    if li:
+        m = re.search(r"담당부서\s*[:：]\s*(.+)", collapse(li.get_text(" ", strip=True)))
+        if m:
+            dept = m.group(1).strip()
+    return {"body": body, "full_title": full_title, "dept": dept}
 
 
 def collect_jinan_farm() -> tuple[list[dict], dict]:
@@ -662,6 +668,7 @@ def collect_jinan_youth() -> tuple[list[dict], dict]:
             m = re.search(r"^모집인원\s*[:：]\s*(.+)$", detail_body, flags=re.M)
             if m:
                 target = _clean_val(m.group(1), 60)
+        host_info = extract_host(tidy_title(title), detail_body, "", src)
         ev = {
             "id": f"jinan_youth-{abs(hash((title, str(start)))) % 10 ** 8}",
             "title": tidy_title(title),
@@ -674,6 +681,11 @@ def collect_jinan_youth() -> tuple[list[dict], dict]:
             "target": target,
             "fee": info.get("교육비") or None,
             "org": src["org"],
+            "dept": "",
+            "host": host_info["host"],
+            "host_basis": host_info["host_basis"],
+            "source_via": src["name"],
+            "source_via_kind": "curation",
             "source_id": src["id"],
             "source_name": src["name"],
             "url": it["url"] or src["url"],
@@ -877,6 +889,84 @@ def collect_jinan_sooperang() -> tuple[list[dict], dict]:
 # --------------------------------------------------------------------------- #
 # 공통: 본문 → 행사 dict
 # --------------------------------------------------------------------------- #
+# --------------------------------------------------------------------------- #
+# 주최·운영 기관 (게시판 기관 · 수집 경로와 구분)
+# --------------------------------------------------------------------------- #
+HOST_LABEL_RE = re.compile(r"(?:주\s*최|주\s*관)\s*[:：]\s*([가-힣A-Za-z0-9()㈜·\s]{2,30})")
+HOST_PAREN_RE = re.compile(r"([가-힣A-Za-z0-9()㈜·\s]{2,30}?)\s*\(\s*(주최|주관)\s*\)")
+HOST_FROM_RE = re.compile(
+    r"([가-힣A-Za-z()㈜]{2,20}(?:가족센터|지원센터|문화원|체육센터|치유원|재단|진흥원|체육회|협회|협의회|학교|공사|공단|의료원|위원회|마음회|진안군|진안군청))에서"
+)
+HOST_TAIL_RE = re.compile(r"(?:개최|모집|운영|진행|열립니다|열려요|초대|함께|준비)")
+HOST_TITLE_RE = re.compile(r"^(진안군\s?가족센터|진안군가족센터|진안문화원|진안\s?반다비\s?체육센터|진안반다비체육센터|진안사회적경제지원센터|진안군\s?청년센터|진안군청년센터)")
+HOST_NAME_FIX = {
+    "진안군청년센터": "진안군 청년센터 월랑",
+    "진안군 청년센터": "진안군 청년센터 월랑",
+    "진안군 가족센터": "진안군가족센터",
+    "진안군청": "진안군청",
+}
+
+
+def collapse(s: str) -> str:
+    return re.sub(r"\s+", " ", (s or "")).strip()
+
+
+def _clean_host_name(s: str) -> str:
+    s = collapse(s)
+    s = re.split(r"\s*(?:,|·|■|○|※|\|)\s*", s)[0]
+    s = re.split(r"\s(?:공연내용|공연명|일\s*시|장\s*소|문의|주관|주최|대상|기간|내용|행사|접수|프로그램)", s)[0]
+    toks = s.split()
+    name = s
+    if len(toks) > 1:
+        name = toks[0]
+        for tk in toks:
+            if re.search(r"(?:센터|재단|진흥원|문화원|체육회|협회|협의회|학교|공사|공단|의료원|위원회|마음회|진안군|진안군청)$", tk):
+                name = tk
+                break
+    name = name.strip(" ·-–—:,")
+    name = name.rstrip("([") if name.count("(") != name.count(")") and name.endswith("(") else name
+    if name.startswith("사)"):
+        name = "(사)" + name[2:]
+    return name
+
+
+def extract_host(title: str, body: str, dept: str, src: dict) -> dict:
+    """행사 주최·운영 기관을 원문에서 읽는다. 못 찾으면 게시판 기관을 그대로 둔다."""
+    t = collapse(title or "")
+    b = collapse(body or "")
+    # 1) 본문의 '주최: ○○' / '주관: ○○'
+    m = HOST_LABEL_RE.search(b)
+    if m:
+        name = _clean_host_name(m.group(1))
+        name = HOST_NAME_FIX.get(name, name)
+        if 2 <= len(name) <= 30:
+            return {"host": name, "host_basis": f"원문 본문 주최·주관: {name}"}
+    # 2) '○○(주최)' / '○○(주관)'
+    m = HOST_PAREN_RE.search(b)
+    if m:
+        name = _clean_host_name(m.group(1))
+        name = HOST_NAME_FIX.get(name, name)
+        if 2 <= len(name) <= 30:
+            return {"host": name, "host_basis": f"원문 본문 {m.group(2)}: {name}"}
+    # 3) '<기관>에서 … 개최/모집/운영'
+    for m in HOST_FROM_RE.finditer(b):
+        name = _clean_host_name(m.group(1))
+        name = HOST_NAME_FIX.get(name, name)
+        after = b[m.end(): m.end() + 60]
+        if 2 <= len(name) <= 24 and HOST_TAIL_RE.search(after):
+            return {"host": name, "host_basis": f"원문 본문: {name}에서"}
+    # 4) 담당부서가 농업기술센터 소속이면
+    if dept.startswith("농업기술센터"):
+        return {"host": "진안군 농업기술센터", "host_basis": f"원문 담당부서: {dept}"}
+    # 5) 제목이 기관명으로 시작
+    m = HOST_TITLE_RE.match(t)
+    if m:
+        name = HOST_NAME_FIX.get(collapse(m.group(1)), collapse(m.group(1)))
+        return {"host": name, "host_basis": f"원문 제목: {name}"}
+    # 6) 기본 — 게시판 기관
+    return {"host": src.get("org") or "", "host_basis": "게시판 기관"}
+
+
 def build_event(src: dict, title: str, url: str, posted: str, body: str, category: str, detail: dict) -> dict | None:
     try:
         pd = date.fromisoformat(posted)
@@ -903,6 +993,8 @@ def build_event(src: dict, title: str, url: str, posted: str, body: str, categor
     place = extract_place(body)
     target = extract_target(body)
     fee = extract_fee(body)
+    dept = (detail or {}).get("dept", "")
+    host_info = extract_host(final_title if final_title else title, body, dept, src)
 
     ev = {
         "id": f"{src['id']}-{abs(hash((url, title))) % 10 ** 8}",
@@ -916,6 +1008,11 @@ def build_event(src: dict, title: str, url: str, posted: str, body: str, categor
         "target": target,
         "fee": fee,
         "org": src["org"],
+        "dept": dept,
+        "host": host_info["host"],
+        "host_basis": host_info["host_basis"],
+        "source_via": src["name"],
+        "source_via_kind": "curation" if src["id"] == "jinan_youth" else "direct",
         "source_id": src["id"],
         "source_name": src["name"],
         "url": url,
@@ -1021,6 +1118,17 @@ def main() -> int:
         source_rows.append(row)
 
     events = dedupe(all_events)
+    # 주최·수집 경로 메타 보강 (혹시 빠진 항목 대비)
+    for ev in events:
+        src = SOURCE_BY_ID.get(ev.get("source_id"), {})
+        if not ev.get("host"):
+            ev["host"] = src.get("org") or ev.get("org") or ""
+        if not ev.get("host_basis"):
+            ev["host_basis"] = "게시판 기관"
+        if not ev.get("source_via"):
+            ev["source_via"] = src.get("name", ev.get("source_name", ""))
+        if not ev.get("source_via_kind"):
+            ev["source_via_kind"] = "curation" if ev.get("source_id") == "jinan_youth" else "direct"
     # 중복으로 합쳐진 항목도 기관별 count에는 그대로 둔다(그 기관이 올린 행사 수).
     for row in source_rows:
         row["included"] = sum(1 for e in events if e["source_id"] == row["id"])
