@@ -5,7 +5,8 @@
       sources.json 6곳(오류 0곳) · 390×844 모바일(날짜 클릭 → 바텀시트 → 카드 → 상세 모달) ·
       1280×800 데스크톱(12/15 '2027년 …' 앞 연도 온전) · 신뢰도 섹션 · manifest · 서비스워커 ·
       스크린샷(live_cal_mobile.png · live_cal_mobile_sheet.png · live_cal_desktop.png ·
-               live_cal_desktop_fixed.png · live_cal_all_tab.png)
+               live_cal_desktop_fixed.png · live_cal_all_tab.png ·
+               live_cal_multiselect_default.png · live_cal_multiselect_mobile.png)
       A안 화이트 미니멀 디자인 검증(390×844 라이트/다크 · 1280×800) ·
       스크린샷(live_a_mobile.png · live_a_mobile_sheet.png · live_a_desktop.png · live_a_mobile_dark.png)
 """
@@ -158,7 +159,14 @@ def check_browser(pw):
     page.wait_for_selector("#app:not([hidden])")
     page.wait_for_timeout(400)
 
-    t.ok(page.locator(".tab[aria-selected='true']").get_attribute("data-tab") == "festival", "기본 탭 = 축제·체험")
+    t.ok(page.locator(".tab[aria-pressed='true']").count() == 1
+         and page.locator(".tab[aria-pressed='true']").get_attribute("data-tab") == "festival",
+         "기본 켜진 칩 = 축제·체험만")
+    t.ok(page.locator(".tab").count() == 3 and page.locator(".tab[data-tab='all']").count() == 0
+         and "전체" not in page.locator("#tabs-bar").inner_text(),
+         "전체 버튼 없음 · 토글 칩 3개")
+    t.ok(page.locator(".tabs").get_attribute("role") == "group" and page.locator(".tab[aria-pressed]").count() == 3,
+         "토글 그룹(role=group) · 칩 3개 aria-pressed")
     t.ok(page.locator("#month-label").inner_text() == "2026년 12월", "첫 화면 2026년 12월")
     pl = page.locator(".portal-link")
     t.ok(pl.count() == 1 and pl.is_visible() and pl.get_attribute("href") == "https://jin-an.kr" and pl.get_attribute("target") is None,
@@ -172,12 +180,14 @@ def check_browser(pw):
     t.ok("다가오는 일정" in page.locator("#panel-title").inner_text(), "하단 패널 제목")
     t.ok(page.locator("#day-sheet").is_hidden(), "첫 화면 바텀시트 닫힘")
     page.screenshot(path=os.path.join(PREVIEW, "live_cal_mobile.png"), full_page=False)
+    page.screenshot(path=os.path.join(PREVIEW, "live_cal_multiselect_default.png"), full_page=False)
 
     # ── A안 화이트 미니멀 (모바일 라이트 첫 화면) ──
     page.screenshot(path=os.path.join(PREVIEW, "live_a_mobile.png"), full_page=False)
     a = page.evaluate("""() => {
       const g = s => getComputedStyle(document.querySelector(s));
-      const on = document.querySelector('.tab[aria-selected="true"]');
+      const on = document.querySelector('.tab[aria-pressed="true"]');
+      const off = document.querySelector('.tab[aria-pressed="false"]');
       const td = document.querySelector('button.cell.today');
       const tdd = td.querySelector('.dnum').getBoundingClientRect();
       const hs = [...new Set([...document.querySelectorAll('#cal-grid .cell')].map(c => Math.round(c.getBoundingClientRect().height * 10) / 10))];
@@ -187,6 +197,8 @@ def check_browser(pw):
       return {bodyBg: g('body').backgroundColor, ink: g('body').color, cardBg: g('.cal-card').backgroundColor,
               line: g('.cal-card').borderTopColor,
               tabBg: getComputedStyle(on).backgroundColor, tabColor: getComputedStyle(on).color,
+              offTabBg: getComputedStyle(off).backgroundColor, offTabColor: getComputedStyle(off).color,
+              offDotOpacity: getComputedStyle(off.querySelector('.dot')).opacity, onDotOpacity: getComputedStyle(on.querySelector('.dot')).opacity,
               sub: document.querySelector('.hero .sub').textContent.trim(),
               chip: document.querySelector('#today-chip').textContent.trim(),
               heroH: Math.round(h.height),
@@ -198,7 +210,10 @@ def check_browser(pw):
     t.ok(a["bodyBg"] == "rgb(247, 248, 250)" and a["cardBg"] == "rgb(255, 255, 255)" and a["line"] == "rgb(233, 236, 240)",
          f"A안 배경·카드·테두리 (#F7F8FA/#FFFFFF/#E9ECF0) — {a['bodyBg']}")
     t.ok(a["ink"] == "rgb(25, 31, 40)", f"A안 본문 #191F28 — {a['ink']}")
-    t.ok(a["tabBg"] == "rgb(25, 31, 40)" and a["tabColor"] == "rgb(255, 255, 255)", f"A안 선택 탭 #191F28 + 흰 글씨 — {a['tabBg']}")
+    t.ok(a["tabBg"] == "rgb(25, 31, 40)" and a["tabColor"] == "rgb(255, 255, 255)", f"A안 켜진 칩 #191F28 + 흰 글씨 — {a['tabBg']}")
+    t.ok(a["offTabBg"] in ("rgba(0, 0, 0, 0)", "transparent") and a["offTabColor"] == "rgb(107, 118, 132)"
+         and a["onDotOpacity"] == "1" and float(a["offDotOpacity"]) <= 0.4,
+         f"A안 꺼진 칩 회색·점 흐림 {a['offDotOpacity']} vs 켜진 칩 또렷 {a['onDotOpacity']} — {a['offTabColor']}")
     t.ok(a["sub"] == "축제·교육·모임" and a["chip"] == "오늘" and a["heroH"] <= 42, f"A안 헤더 1줄 ({a['sub']} / {a['chip']} / {a['heroH']}px)")
     t.ok(a["toolbarSame"], "A안 툴바 1줄 (월 이동 + 달력|목록)")
     t.ok(len(a["cells"]) == 1, f"A안 모바일 모든 날짜 칸 높이 동일 ({a['cells']})")
@@ -206,21 +221,60 @@ def check_browser(pw):
          and a["todayCellBg"] in ("rgba(0, 0, 0, 0)", "transparent"),
          f"A안 오늘 = 숫자만 30×30 원형 배지, 큰 박스 없음 ({a['todayW']}×{a['todayH']} / {a['todayDnumBg']})")
 
-    # 탭 전환 → 점·카드 동시 필터
+    # 토글 칩 다중 선택: 축제(기본) + 교육 → 점·카드 동시 필터
     page.click('.tab[data-tab="education"]')
     page.wait_for_timeout(200)
-    t.ok(page.locator('button.cell[data-date="2026-12-17"] .dots i').count() >= 1, "교육 탭: 17일 점")
-    t.ok(page.locator('button.cell[data-date="2026-12-13"] .dots i').count() == 0, "교육 탭: 13일(축제만) 점 없음")
-    t.ok("지방소멸과 로컬창업" in page.locator("#day-cards").inner_text(), "교육 탭: 카드 동시 필터")
+    on = page.evaluate("[...document.querySelectorAll('.tab[aria-pressed=\"true\"]')].map(b => b.dataset.tab)")
+    t.ok(on == ["festival", "education"], f"축제+교육 두 개 동시 ON ({on})")
+    t.ok(page.locator('.tab[data-tab="festival"]').get_attribute("aria-pressed") == "true"
+         and page.locator('.tab[data-tab="civic"]').get_attribute("aria-pressed") == "false", "aria-pressed=true/true/false")
+    t.ok(page.locator('button.cell[data-date="2026-12-17"] .dots i').count() >= 1, "축제+교육: 17일 점")
+    t.ok(page.locator('button.cell[data-date="2026-12-13"] .dots i').count() >= 1, "축제+교육: 13일(축제) 점 유지")
+    both = page.locator("#day-cards").inner_text()
+    t.ok("지방소멸과 로컬창업" in both and "진안 겨울동화축제" in both, "축제+교육: 리스트에 두 분류 모두")
+    page.screenshot(path=os.path.join(PREVIEW, "live_cal_multiselect_mobile.png"), full_page=False)
 
-    page.click('.tab[data-tab="civic"]')
-    page.wait_for_timeout(200)
-    t.ok(page.locator('button.cell[data-date="2026-12-22"] .dots i').count() >= 1, "주민참여 탭: 22일 점")
-    t.ok("주민자치 정책설명회" in page.locator("#day-cards").inner_text(), "주민참여 탭: 정책설명회 카드")
-
-    # 날짜 클릭 → 즉시 강조 + 바텀시트
+    # 축제 끄면 교육만
     page.click('.tab[data-tab="festival"]')
     page.wait_for_timeout(200)
+    on = page.evaluate("[...document.querySelectorAll('.tab[aria-pressed=\"true\"]')].map(b => b.dataset.tab)")
+    t.ok(on == ["education"], f"축제 끄면 교육만 ON ({on})")
+    t.ok(page.locator('button.cell[data-date="2026-12-17"] .dots i').count() >= 1, "교육만: 17일 점")
+    t.ok(page.locator('button.cell[data-date="2026-12-13"] .dots i').count() == 0, "교육만: 13일(축제) 점 없음")
+    t.ok("지방소멸과 로컬창업" in page.locator("#day-cards").inner_text()
+         and "겨울동화축제" not in page.locator("#day-cards").inner_text(), "교육만: 카드 동시 필터")
+
+    # 마지막 1개 보호
+    page.click('.tab[data-tab="education"]')
+    page.wait_for_timeout(200)
+    t.ok(page.locator('.tab[data-tab="education"]').get_attribute("aria-pressed") == "true", "마지막 1개는 꺼지지 않음")
+    t.ok(page.locator("#toast").is_visible() and "최소 1개" in page.locator("#toast").inner_text(),
+         f"마지막 1개 보호 토스트 ({page.locator('#toast').inner_text()})")
+    t.ok("shake" in (page.locator('.tab[data-tab="education"]').get_attribute("class") or ""), "마지막 1개 칩 흔들림 피드백")
+    t.ok(page.locator('button.cell[data-date="2026-12-17"] .dots i').count() >= 1, "막혔 뒤에도 교육 점 유지")
+    page.wait_for_timeout(420)
+
+    # 주민참여 켜기 → 교육+주민참여, 이어서 축제까지 → 3개 전부 ON
+    page.click('.tab[data-tab="civic"]')
+    page.wait_for_timeout(200)
+    t.ok(page.locator('button.cell[data-date="2026-12-22"] .dots i').count() >= 1, "교육+주민참여: 22일 점")
+    t.ok("주민자치 정책설명회" in page.locator("#day-cards").inner_text(), "주민참여 카드: 정책설명회")
+    page.click('.tab[data-tab="festival"]')
+    page.wait_for_timeout(200)
+    on = page.evaluate("[...document.querySelectorAll('.tab[aria-pressed=\"true\"]')].map(b => b.dataset.tab)")
+    t.ok(on == ["festival", "education", "civic"], f"3개 전부 ON ({on})")
+    t.ok(page.locator('button.cell[data-date="2026-12-23"] .dots i').count() >= 2, "3개 ON: 23일 점 2개 이상")
+
+    # 다시 축제만으로 (바텀시트 검증은 축제만 기준)
+    page.click('.tab[data-tab="education"]')
+    page.wait_for_timeout(100)
+    page.click('.tab[data-tab="civic"]')
+    page.wait_for_timeout(200)
+    on = page.evaluate("[...document.querySelectorAll('.tab[aria-pressed=\"true\"]')].map(b => b.dataset.tab)")
+    t.ok(on == ["festival"], f"축제만으로 되돌림 ({on})")
+    page.wait_for_timeout(1800)
+
+    # 날짜 클릭 → 즉시 강조 + 바텀시트
     page.evaluate("window.scrollTo(0, 140)")
     page.wait_for_timeout(150)
     scroll_before = page.evaluate("window.scrollY")
@@ -305,7 +359,9 @@ def check_browser(pw):
     page.goto(BASE + "/", wait_until="networkidle")
     page.wait_for_selector("#app:not([hidden])")
     page.wait_for_timeout(400)
-    t.ok(page.locator(".tab[aria-selected='true']").get_attribute("data-tab") == "festival", "PC 기본 탭 = 축제·체험")
+    t.ok(page.locator(".tab[aria-pressed='true']").count() == 1
+         and page.locator(".tab[aria-pressed='true']").get_attribute("data-tab") == "festival", "PC 기본 켜진 칩 = 축제·체험만")
+    t.ok(page.locator(".tab").count() == 3 and page.locator(".tab[data-tab='all']").count() == 0, "PC 토글 칩 3개 · 전체 없음")
     t.ok(page.locator('button.cell[data-date="2026-12-12"] .names').is_visible(), "PC 12일 짧은 이름 표시")
     t.ok("겨울동화축제" in page.locator('button.cell[data-date="2026-12-12"] .names').inner_text(), "PC 이름 텍스트")
     sw = page.evaluate("document.documentElement.scrollWidth")
@@ -327,9 +383,12 @@ def check_browser(pw):
     t.ok(da["todayW"] == 30 and da["todayH"] == 30, f"A안 PC 오늘 원형 배지 30×30 ({da['todayW']}×{da['todayH']})")
     t.ok(da["cardBottom"] <= 800, f"A안 PC 첫 화면에 달력 전체 표시 (하단 {da['cardBottom']}px <= 800)")
 
-    # 12/15 '2027년 새해농업인실용교육…' 앞 연도 잘림 없음
+    # 12/15 '2027년 새해농업인실용교육…' 앞 연도 잘림 없음 (축제+교육 다중 선택)
     page.click('.tab[data-tab="education"]')
     page.wait_for_timeout(250)
+    on = page.evaluate("[...document.querySelectorAll('.tab[aria-pressed=\"true\"]')].map(b => b.dataset.tab)")
+    t.ok(on == ["festival", "education"], f"PC 축제+교육 ON ({on})")
+    t.ok(page.locator('button.cell[data-date="2026-12-12"] .names .nm').count() >= 1, "PC 축제+교육: 12일(축제) 이름 유지")
     em15 = page.locator('button.cell[data-date="2026-12-15"] .names .nm em').first.inner_text()
     t.ok(em15 == "2027년 새해농업인실용교육…", f"12/15 제목 연도 온전 ({em15!r})")
     t.ok(not em15.startswith("년 "), "12/15 제목이 '년 새해…'로 잘리지 않음")
@@ -344,10 +403,13 @@ def check_browser(pw):
     pbox = page.locator("#day-panel").bounding_box()
     t.ok(pbox and pbox["y"] < 240, f"PC 아래 패널로 스크롤 ({pbox['y'] if pbox else None})")
 
-    # 전체 탭 + 목록
-    page.click('.tab[data-tab="all"]')
+    # 3개 전부 ON (= 실질적 전체) → 달력 이름 + 스크린샷, 목록
+    page.click('.tab[data-tab="civic"]')
     page.wait_for_timeout(250)
-    t.ok(page.locator('button.cell[data-date="2026-12-23"] .names .nm').count() >= 2, "전체 탭: 23일 이름 2개 이상")
+    on = page.evaluate("[...document.querySelectorAll('.tab[aria-pressed=\"true\"]')].map(b => b.dataset.tab)")
+    t.ok(on == ["festival", "education", "civic"], f"PC 3개 전부 ON ({on})")
+    t.ok(page.locator('button.cell[data-date="2026-12-23"] .names .nm').count() >= 2, "3개 ON: 23일 이름 2개 이상")
+    t.ok(page.locator('button.cell[data-date="2026-12-22"] .names .nm').count() >= 1, "3개 ON: 22일(주민참여) 이름")
     page.evaluate("window.scrollTo(0, 0)")
     page.wait_for_timeout(150)
     page.screenshot(path=os.path.join(PREVIEW, "live_cal_all_tab.png"), full_page=False)
@@ -356,8 +418,20 @@ def check_browser(pw):
     page.click('.seg button[data-view="list"]')
     page.wait_for_timeout(200)
     ltext = page.locator("#list-events").inner_text()
-    t.ok("2026년 12월" in ltext and "2027년 1월" in ltext, "전체 탭 목록: 12월·1월 묶음")
-    t.ok(page.locator("#list-events .card").count() == 17, f"전체 목록 17건 ({page.locator('#list-events .card').count()})")
+    t.ok("2026년 12월" in ltext and "2027년 1월" in ltext, "3개 ON 목록: 12월·1월 묶음")
+    t.ok(page.locator("#list-events .card").count() == 17, f"3개 ON 목록 17건 ({page.locator('#list-events .card').count()})")
+
+    # PC 마지막 1개 보호: 하나씩 끄다 마지막 하나는 못 끔
+    page.click('.seg button[data-view="calendar"]')
+    page.wait_for_timeout(200)
+    page.evaluate("window.scrollTo(0, 0)")
+    page.click('.tab[data-tab="education"]'); page.wait_for_timeout(100)
+    page.click('.tab[data-tab="civic"]'); page.wait_for_timeout(100)
+    page.click('.tab[data-tab="festival"]'); page.wait_for_timeout(150)
+    t.ok(page.locator(".tab[aria-pressed='true']").count() == 1
+         and page.locator('.tab[data-tab="festival"]').get_attribute("aria-pressed") == "true",
+         "PC 마지막 1개는 꺼지지 않음")
+    t.ok(page.locator("#toast").is_visible() and "최소 1개" in page.locator("#toast").inner_text(), "PC 마지막 1개 보호 토스트")
     t.ok(len(errs2) == 0, f"PC 콘솔/페이지 오류 0 ({errs2[:2]})")
     ctx.close()
 
@@ -372,18 +446,21 @@ def check_browser(pw):
     page.wait_for_timeout(400)
     dk = page.evaluate("""() => {
       const g = s => getComputedStyle(document.querySelector(s));
-      const on = document.querySelector('.tab[aria-selected="true"]');
+      const on = document.querySelector('.tab[aria-pressed="true"]');
+      const off = document.querySelector('.tab[aria-pressed="false"]');
       const td = document.querySelector('button.cell.today .dnum');
       const hs = [...new Set([...document.querySelectorAll('#cal-grid .cell')].map(c => Math.round(c.getBoundingClientRect().height * 10) / 10))];
       return {bg: g('body').backgroundColor, cardBg: g('.cal-card').backgroundColor, ink: g('body').color,
               line: g('.cal-card').borderTopColor,
               tabBg: getComputedStyle(on).backgroundColor, tabColor: getComputedStyle(on).color,
+              offTabColor: getComputedStyle(off).color,
               todayBg: getComputedStyle(td).backgroundColor, cells: hs};
     }""")
     t.ok(dk["bg"] == "rgb(16, 18, 22)" and dk["cardBg"] == "rgb(25, 28, 34)" and dk["line"] == "rgb(39, 43, 51)",
          f"A안 다크 배경·카드·테두리 (#101216/#191C22/#272B33) — {dk['bg']}")
     t.ok(dk["ink"] == "rgb(242, 244, 247)", f"A안 다크 본문 #F2F4F7 — {dk['ink']}")
-    t.ok(dk["tabBg"] == "rgb(242, 244, 247)" and dk["tabColor"] == "rgb(16, 18, 22)", f"A안 다크 선택 탭 #F2F4F7 + 어두운 글씨")
+    t.ok(dk["tabBg"] == "rgb(242, 244, 247)" and dk["tabColor"] == "rgb(16, 18, 22)" and dk["offTabColor"] == "rgb(154, 161, 172)",
+         f"A안 다크 켜진 칩 #F2F4F7 + 어두운 글씨 · 꺼진 칩 회색 ({dk['offTabColor']})")
     t.ok(dk["todayBg"] == "rgb(36, 41, 51)", f"A안 다크 오늘 원형 배지 ({dk['todayBg']})")
     t.ok(len(dk["cells"]) == 1, f"A안 다크 모든 날짜 칸 높이 동일 ({dk['cells']})")
     page.screenshot(path=os.path.join(PREVIEW, "live_a_mobile_dark.png"), full_page=False)
@@ -433,8 +510,10 @@ def check_browser(pw):
     p4.wait_for_timeout(150)
     p4.click("#sheet-close")
     p4.wait_for_timeout(450)
-    p4.click('.tab[data-tab="festival"]')
+    p4.click('.tab[data-tab="civic"]')
     p4.wait_for_timeout(150)
+    on4 = p4.evaluate("[...document.querySelectorAll('.tab[aria-pressed=\"true\"]')].map(b => b.dataset.tab)")
+    t.ok(on4 == ["festival"], f"주민참여 칩 끄면 축제만 ON ({on4})")
     p4.click('button.cell[data-date="2026-12-23"]')
     p4.wait_for_timeout(450)
     ftxt = p4.locator('#sheet-cards .card:has-text("크리스마스케익")').first.inner_text()

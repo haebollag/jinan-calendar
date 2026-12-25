@@ -110,24 +110,32 @@ button{font-family:inherit; color:inherit}
   .today-chip{min-height:34px; padding:0 15px; font-size:13px}
 }
 
-/* ── 분류 세그먼트 탭 ─────────────────────────── */
+/* ── 분류 토글 칩 (다중 선택 · 전체 버튼 없음) ─────────────────────────── */
 .tabs-bar{position:sticky; top:0; z-index:30; margin:0 -14px; padding:6px 14px 8px;
   background:color-mix(in srgb, var(--bg) 88%, transparent); -webkit-backdrop-filter:blur(12px); backdrop-filter:blur(12px);
   border-bottom:1px solid transparent; transition:border-color .2s ease}
 .tabs-bar.is-stuck{border-bottom-color:var(--line)}
 @media (min-width:720px){ .tabs-bar{margin:0 -22px; padding:6px 22px 8px} }
-.tabs{display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:2px; max-width:1036px; margin:0 auto;
+.tabs{display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:2px; max-width:1036px; margin:0 auto;
   background:var(--track); border-radius:14px; padding:3px}
 .tab{appearance:none; border:0; background:transparent; color:var(--muted); border-radius:11px; padding:0 2px;
   font-size:12.5px; font-weight:600; letter-spacing:-.03em; cursor:pointer;
   display:flex; align-items:center; justify-content:center; gap:4px; min-height:36px; white-space:nowrap;
   transition:background .16s ease, color .16s ease, box-shadow .16s ease}
-.tab .dot{width:6px; height:6px; border-radius:50%; background:var(--dotc, var(--muted)); flex:none}
+.tab .dot{width:6px; height:6px; border-radius:50%; background:var(--dotc, var(--muted)); flex:none;
+  transition:opacity .16s ease}
 .tab:hover{color:var(--ink)}
-.tab[aria-selected="true"]{background:var(--tab-on); color:var(--tab-on-ink); font-weight:700; box-shadow:0 1px 3px rgba(16,24,40,.16)}
-.tab[aria-selected="true"]:hover{color:var(--tab-on-ink)}
+/* 꺼진 칩: 회색 배경 위 흐린 글씨 + 흐린 점 · 켜진 칩: 진한 솔리드 + 고대비 글씨 + 또렷한 색 점 */
+.tab[aria-pressed="false"]{color:var(--muted); font-weight:600}
+.tab[aria-pressed="false"] .dot{opacity:.32}
+.tab[aria-pressed="true"]{background:var(--tab-on); color:var(--tab-on-ink); font-weight:700; box-shadow:0 1px 3px rgba(16,24,40,.16)}
+.tab[aria-pressed="true"]:hover{color:var(--tab-on-ink)}
+.tab[aria-pressed="true"] .dot{opacity:1}
 .tab[data-tab="festival"]{--dotc:var(--c-fest)} .tab[data-tab="education"]{--dotc:var(--c-edu)} .tab[data-tab="civic"]{--dotc:var(--c-civic)}
 .tab:focus-visible{outline:none; box-shadow:0 0 0 3px var(--focus)}
+@keyframes chip-shake{0%,100%{transform:translateX(0)}20%{transform:translateX(-4px)}40%{transform:translateX(4px)}60%{transform:translateX(-3px)}80%{transform:translateX(2px)}}
+.tab.shake{animation:chip-shake .32s ease}
+@media (prefers-reduced-motion:reduce){ .tab.shake{animation:none} }
 @media (min-width:720px){
   .tabs{border-radius:16px; padding:4px}
   .tab{font-size:13.5px; min-height:38px; gap:5px; border-radius:12px}
@@ -402,11 +410,10 @@ button{font-family:inherit; color:inherit}
   </div>
 
   <div class="tabs-bar" id="tabs-bar">
-    <div class="tabs" role="tablist" aria-label="행사 분류">
-      <button class="tab" role="tab" data-tab="all" aria-selected="false">전체</button>
-      <button class="tab" role="tab" data-tab="festival" aria-selected="true"><i class="dot"></i>축제·체험</button>
-      <button class="tab" role="tab" data-tab="education" aria-selected="false"><i class="dot"></i>교육·강연</button>
-      <button class="tab" role="tab" data-tab="civic" aria-selected="false"><i class="dot"></i>주민참여</button>
+    <div class="tabs" role="group" aria-label="행사 분류 (여러 개 켜고 끌 수 있어요)">
+      <button class="tab" type="button" data-tab="festival" aria-pressed="true"><i class="dot"></i>축제·체험</button>
+      <button class="tab" type="button" data-tab="education" aria-pressed="false"><i class="dot"></i>교육·강연</button>
+      <button class="tab" type="button" data-tab="civic" aria-pressed="false"><i class="dot"></i>주민참여</button>
     </div>
   </div>
 
@@ -529,11 +536,11 @@ const CAT = {
   education: { label: '교육·강연' },
   civic:     { label: '주민참여' }
 };
-const TABS = ['all', 'festival', 'education', 'civic'];
+const TABS = ['festival', 'education', 'civic'];
 const WD = ['일', '월', '화', '수', '목', '금', '토'];
 
 const state = {
-  tab: 'festival',      // 기본 선택 탭 (사용자 확정: 축제·체험)
+  cats: new Set(['festival']),  // 기본 선택 (사용자 확정: 축제·체험만 켜짐) · 토글 칩으로 여러 개 동시 선택
   view: 'calendar',     // calendar | list
   month: null,          // {y, m}
   selected: null,       // 'YYYY-MM-DD'
@@ -587,7 +594,7 @@ function shortName(t){
 
 /* ── 상태 도우미 ────────────────────────────────────────── */
 function filtered(){
-  return state.events.filter(e => state.tab === 'all' || e.category === state.tab);
+  return state.events.filter(e => state.cats.has(e.category));
 }
 function spanDays(e){ return Math.round((toUTC(e.end) - toUTC(e.start)) / 86400000) + 1; }
 function eventsOn(k3, list, forCalendar){
@@ -681,7 +688,7 @@ function renderDayPanel(){
     titleEl.textContent = fmtLong(state.selected, parseDate(state.selected).y !== parseDate(tk).y);
     countEl.textContent = evs.length + '건';
     hint.hidden = false;
-    hint.textContent = evs.length ? '선택한 날짜의 일정이에요. 카드를 누르면 자세히 보여요.' : '다른 날짜를 눌러 보거나, 위 탭에서 분류를 바꿔 보세요.';
+    hint.textContent = evs.length ? '선택한 날짜의 일정이에요. 카드를 누르면 자세히 보여요.' : '다른 날짜를 눌러 보거나, 위 칩에서 분류를 바꿔 보세요.';
     box.innerHTML = evs.length ? `<div class="cards">${evs.map(e => cardHTML(e)).join('')}</div>` : '<div class="empty">이 날은 일정이 없어요.</div>';
     return;
   }
@@ -786,7 +793,7 @@ function renderListView(){
   const box = document.getElementById('list-events');
   const list = filtered().slice().sort((a, b) => a.start.localeCompare(b.start) || a.title.localeCompare(b.title));
   if (!list.length){
-    box.innerHTML = '<div class="empty">이 분류에는 지금 보여 드릴 일정이 없어요.</div>';
+    box.innerHTML = '<div class="empty">선택한 분류에는 지금 보여 드릴 일정이 없어요.</div>';
     return;
   }
   const groups = new Map();
@@ -841,12 +848,29 @@ function renderSources(){
   }
 }
 
-/* ── 탭 / 보기 / 월 이동 ───────────────────────────────── */
-function setTab(t){
-  if (!TABS.includes(t)) return;
-  state.tab = t;
-  document.querySelectorAll('.tab').forEach(b => b.setAttribute('aria-selected', String(b.dataset.tab === t)));
-  try { localStorage.setItem('jinan-cal-tab', t); } catch (e) {}
+/* ── 분류 토글 칩 / 보기 / 월 이동 ───────────────────────── */
+function syncCats(){
+  document.querySelectorAll('.tab').forEach(b => b.setAttribute('aria-pressed', String(state.cats.has(b.dataset.tab))));
+}
+function toggleCat(cat){
+  if (!TABS.includes(cat)) return;
+  const btn = document.querySelector(`.tab[data-tab="${cat}"]`);
+  if (state.cats.has(cat)){
+    if (state.cats.size === 1){
+      // 마지막 1개 보호 — 빈 달력이 되지 않게 끄지 않고 살짝 흔들림 + 안내
+      toast('최소 1개는 선택돼 있어야 해요');
+      if (btn && !prefersReduced()){
+        btn.classList.remove('shake'); void btn.offsetWidth; btn.classList.add('shake');
+        setTimeout(() => btn.classList.remove('shake'), 360);
+      }
+      return;
+    }
+    state.cats.delete(cat);
+  } else {
+    state.cats.add(cat);
+  }
+  syncCats();
+  try { localStorage.setItem('jinan-cal-cats', JSON.stringify([...state.cats])); } catch (e) {}
   renderView();
   if (sheetOpen()) renderSheet();
 }
@@ -960,7 +984,7 @@ async function shareEvent(){
 
 /* ── 이벤트 연결 ────────────────────────────────────────── */
 function bind(){
-  document.querySelectorAll('.tab').forEach(b => b.addEventListener('click', () => setTab(b.dataset.tab)));
+  document.querySelectorAll('.tab').forEach(b => b.addEventListener('click', () => toggleCat(b.dataset.tab)));
   document.querySelectorAll('.seg button').forEach(b => b.addEventListener('click', () => setView(b.dataset.view)));
   document.getElementById('prev-month').addEventListener('click', () => changeMonth(-1));
   document.getElementById('next-month').addEventListener('click', () => changeMonth(1));
@@ -1062,6 +1086,7 @@ async function load(){
     if (m) openModal(decodeURIComponent(m[1]));
 
     renderSources();
+    syncCats();
     renderView();
   } catch (err) {
     box.hidden = false; box.className = 'state error';
