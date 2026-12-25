@@ -1,9 +1,9 @@
 {
- "generated_at": "2026-12-25T20:21:14+09:00",
- "generated_at_utc": "2026-12-25T11:21:14Z",
+ "generated_at": "2026-12-25T20:30:20+09:00",
+ "generated_at_utc": "2026-12-25T11:30:20Z",
  "total_sources": 7,
- "ok_sources": 5,
- "error_sources": 2,
+ "ok_sources": 6,
+ "error_sources": 1,
  "sources": [
   {
    "id": "jinan_gov",
@@ -13,7 +13,7 @@
    "status": "ok",
    "count": 13,
    "scanned": 50,
-   "checked_at": "2026-12-25T20:18:29+09:00",
+   "checked_at": "2026-12-25T20:27:50+09:00",
    "error": null,
    "included": 13
   },
@@ -25,7 +25,7 @@
    "status": "ok",
    "count": 2,
    "scanned": 30,
-   "checked_at": "2026-12-25T20:19:46+09:00",
+   "checked_at": "2026-12-25T20:29:11+09:00",
    "error": null,
    "included": 0
   },
@@ -37,7 +37,7 @@
    "status": "ok",
    "count": 2,
    "scanned": 15,
-   "checked_at": "2026-12-25T20:20:26+09:00",
+   "checked_at": "2026-12-25T20:29:49+09:00",
    "error": null,
    "included": 2
   },
@@ -49,7 +49,7 @@
    "status": "ok",
    "count": 0,
    "scanned": 13,
-   "checked_at": "2026-12-25T20:20:39+09:00",
+   "checked_at": "2026-12-25T20:30:05+09:00",
    "error": null,
    "included": 0
   },
@@ -61,7 +61,7 @@
    "status": "error",
    "count": 0,
    "scanned": 0,
-   "checked_at": "2026-12-25T20:20:42+09:00",
+   "checked_at": "2026-12-25T20:30:10+09:00",
    "error": "HTTP 400 Request Blocked (400 Bad Request)",
    "included": 0
   },
@@ -73,7 +73,7 @@
    "status": "ok",
    "count": 2,
    "scanned": 7,
-   "checked_at": "2026-12-25T20:20:44+09:00",
+   "checked_at": "2026-12-25T20:30:11+09:00",
    "error": null,
    "included": 2
   },
@@ -82,11 +82,11 @@
    "name": "국립진안고원산림치유원",
    "short": "산림치유원",
    "url": "https://www.sooperang.go.kr/pot/bbs/selectNticBbrssList.do?bbsId=BBSMSTR_000000000221&hmpgId=FT00012",
-   "status": "error",
+   "status": "ok",
    "count": 0,
-   "scanned": 0,
-   "checked_at": "2026-12-25T20:20:49+09:00",
-   "error": "ConnectTimeout: HTTPSConnectionPool(host='www.sooperang.go.kr', port=443): Max retries exceeded with url: /pot/bbs/selectNticBbrssList.do?bbsId=BBSMSTR_000000000221&hmpgId=FT00012 (Caused by ConnectTi",
+   "scanned": 9,
+   "checked_at": "2026-12-25T20:30:17+09:00",
+   "error": null,
    "included": 0
   }
  ]
