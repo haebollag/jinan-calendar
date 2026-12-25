@@ -1,0 +1,93 @@
+{
+ "generated_at": "2026-12-25T19:59:01+09:00",
+ "generated_at_utc": "2026-12-25T10:59:01Z",
+ "total_sources": 7,
+ "ok_sources": 6,
+ "error_sources": 1,
+ "sources": [
+  {
+   "id": "jinan_gov",
+   "name": "진안군청 공지사항",
+   "short": "진안군청",
+   "url": "https://www.jinan.go.kr/board/list.jinan?boardId=BBS_0000026&menuCd=DOM_000000107001001000",
+   "status": "ok",
+   "count": 13,
+   "scanned": 50,
+   "checked_at": "2026-12-25T19:56:50+09:00",
+   "error": null,
+   "included": 13
+  },
+  {
+   "id": "jinan_farm",
+   "name": "진안군 농업기술센터",
+   "short": "농업기술센터",
+   "url": "https://www.jinan.go.kr/jinanfarm/board/list.jinan?boardId=BBS_0000094&menuCd=DOM_000000705001000000",
+   "status": "ok",
+   "count": 2,
+   "scanned": 30,
+   "checked_at": "2026-12-25T19:57:57+09:00",
+   "error": null,
+   "included": 0
+  },
+  {
+   "id": "jinan_youth",
+   "name": "진안군 청년센터 월랑",
+   "short": "청년센터 월랑",
+   "url": "https://www.jinanyouth.kr/program/center",
+   "status": "ok",
+   "count": 2,
+   "scanned": 15,
+   "checked_at": "2026-12-25T19:58:34+09:00",
+   "error": null,
+   "included": 2
+  },
+  {
+   "id": "jinan_munhwa",
+   "name": "진안문화원",
+   "short": "진안문화원",
+   "url": "https://www.jinanmunhwa.or.kr/bbs/board.php?bo_table=cen_notice",
+   "status": "ok",
+   "count": 0,
+   "scanned": 13,
+   "checked_at": "2026-12-25T19:58:44+09:00",
+   "error": null,
+   "included": 0
+  },
+  {
+   "id": "jinan_family",
+   "name": "진안군가족센터",
+   "short": "가족센터",
+   "url": "https://jinan.familynet.or.kr/center/lay1/program/S295T322C449/receipt/list.do",
+   "status": "error",
+   "count": 0,
+   "scanned": 0,
+   "checked_at": "2026-12-25T19:58:47+09:00",
+   "error": "HTTP 400 Request Blocked (400 Bad Request)",
+   "included": 0
+  },
+  {
+   "id": "jinan_bandabi",
+   "name": "진안 반다비 체육센터",
+   "short": "반다비 체육센터",
+   "url": "https://jinanbandabi.kr/notice",
+   "status": "ok",
+   "count": 2,
+   "scanned": 7,
+   "checked_at": "2026-12-25T19:58:47+09:00",
+   "error": null,
+   "included": 2
+  },
+  {
+   "id": "jinan_sooperang",
+   "name": "국립진안고원산림치유원",
+   "short": "산림치유원",
+   "url": "https://www.sooperang.go.kr/pot/bbs/selectNticBbrssList.do?bbsId=BBSMSTR_000000000221&hmpgId=FT00012",
+   "status": "ok",
+   "count": 0,
+   "scanned": 9,
+   "checked_at": "2026-12-25T19:58:59+09:00",
+   "error": null,
+   "included": 0
+  }
+ ]
+}
