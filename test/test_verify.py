@@ -16,6 +16,7 @@
 """
 import functools
 import json
+import re
 import os
 import threading
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
@@ -146,6 +147,238 @@ def sheet_visible(page):
 def wait_sheet_closed(page):
     page.wait_for_timeout(420)
     return page.locator("#day-sheet").is_hidden()
+
+
+
+def contrast_ratio(fg_css, bg_css):
+    def lum(css):
+        r, g, b = [float(x) / 255 for x in re.findall(r"[\d.]+", css)[:3]]
+        def ch(c):
+            return c / 12.92 if c <= 0.03928 else ((c + 0.055) / 1.055) ** 2.4
+        return 0.2126 * ch(r) + 0.7152 * ch(g) + 0.0722 * ch(b)
+    a, b = lum(fg_css), lum(bg_css)
+    hi, lo = max(a, b), min(a, b)
+    return (hi + 0.05) / (lo + 0.05)
+
+
+def check_design(browser):
+    """A안 · 산뜻한 화이트 미니멀 리디자인 검증 (390×844 라이트/다크 · 1280×800)."""
+    print("== 5. A안 화이트 미니멀 디자인")
+    from urllib.parse import urljoin  # noqa: F401
+
+    # ── 모바일 라이트 390×844 ─────────────────────────────
+    ctx = new_context(browser, 390, 844, "light")
+    page = ctx.new_page()
+    errs = []
+    page.on("console", lambda m: errs.append("console: " + m.text) if m.type == "error" else None)
+    page.on("pageerror", lambda e: errs.append("pageerror: " + str(e)))
+    page.goto(BASE + "/", wait_until="networkidle")
+    page.wait_for_selector("#app:not([hidden])")
+    page.wait_for_timeout(300)
+
+    cs = page.evaluate("""() => {
+      const g = s => getComputedStyle(document.querySelector(s));
+      return {bodyBg: g('body').backgroundColor, bodyInk: g('body').color,
+              cardBg: g('.cal-card').backgroundColor, cardLine: g('.cal-card').borderTopColor,
+              tabFont: g('body').fontFamily};
+    }""")
+    t.ok(cs["bodyBg"] == "rgb(247, 248, 250)", f"[design] 라이트 배경 #F7F8FA ({cs['bodyBg']})")
+    t.ok(cs["bodyInk"] == "rgb(25, 31, 40)", f"[design] 라이트 본문 #191F28 ({cs['bodyInk']})")
+    t.ok(cs["cardBg"] == "rgb(255, 255, 255)", f"[design] 라이트 카드 #FFFFFF ({cs['cardBg']})")
+    t.ok(cs["cardLine"] == "rgb(233, 236, 240)", f"[design] 라이트 테두리 #E9ECF0 ({cs['cardLine']})")
+    t.ok("Pretendard" in cs["tabFont"] and "Apple SD Gothic Neo" in cs["tabFont"], f"[design] 산세리프 폰트 스택 ({cs['tabFont'][:60]})")
+
+    hero = page.evaluate("""() => {
+      const h = document.querySelector('.hero').getBoundingClientRect();
+      const c = document.querySelector('#today-btn').getBoundingClientRect();
+      return {h1: document.querySelector('.hero h1').textContent.trim(),
+              sub: document.querySelector('.hero .sub').textContent.trim(),
+              chip: document.querySelector('#today-chip').textContent.trim(),
+              h: Math.round(h.height), sameRow: Math.abs((c.top + c.height/2) - (h.top + h.height/2)) <= 2};
+    }""")
+    t.ok(hero["h1"] == "진안 달력" and hero["sub"] == "축제·교육·모임", f"[design] 헤더 제목·부제 ({hero['h1']} / {hero['sub']})")
+    t.ok(hero["chip"] == "오늘", f"[design] 헤더 '오늘' 칩 ({hero['chip']!r})")
+    t.ok(hero["h"] <= 42 and hero["sameRow"], f"[design] 헤더 1줄 ({hero['h']}px, sameRow={hero['sameRow']})")
+
+    tabs = page.evaluate("""() => {
+      const on = document.querySelector('.tab[aria-selected="true"]');
+      const s = getComputedStyle(on);
+      const dots = {};
+      for (const k of ['festival','education','civic']) dots[k] = getComputedStyle(document.querySelector(`.tab[data-tab="${k}"] .dot`)).backgroundColor;
+      const rs = [...document.querySelectorAll('.tab')].map(b => b.getBoundingClientRect());
+      return {bg: s.backgroundColor, color: s.color, dots,
+              oneRow: Math.max(...rs.map(r=>r.top)) - Math.min(...rs.map(r=>r.top)) <= 1,
+              inView: rs.every(r => r.left >= 0 && r.right <= 390)};
+    }""")
+    t.ok(tabs["bg"] == "rgb(25, 31, 40)" and tabs["color"] == "rgb(255, 255, 255)", f"[design] 선택 탭 #191F28 솔리드 + 흰 글씨 ({tabs['bg']} / {tabs['color']})")
+    t.ok(tabs["dots"] == {"festival": "rgb(240, 90, 40)", "education": "rgb(22, 163, 74)", "civic": "rgb(37, 99, 235)"}, f"[design] 탭 색 점 3색 ({tabs['dots']})")
+    t.ok(tabs["oneRow"] and tabs["inView"], "[design] 분류 탭 1줄 · 화면 안에 맞음")
+
+    bar = page.evaluate("""() => {
+      const nav = document.querySelector('.month-nav').getBoundingClientRect();
+      const seg = document.querySelector('.seg').getBoundingClientRect();
+      return {sameRow: Math.abs((nav.top + nav.height/2) - (seg.top + seg.height/2)) <= 2,
+              h: Math.round(document.querySelector('.toolbar').getBoundingClientRect().height),
+              label: document.querySelector('#month-label').textContent.trim()};
+    }""")
+    t.ok(bar["sameRow"] and bar["label"] == "2026년 12월", f"[design] 툴바 1줄: '< 2026년 12월 >' 와 '달력|목록' 같은 줄 ({bar['label']})")
+    t.ok(bar["h"] <= 40, f"[design] 툴바 1줄 높이 {bar['h']}px")
+
+    cells = page.evaluate("""() => {
+      const cs = [...document.querySelectorAll('#cal-grid .cell')];
+      const hs = cs.map(c => Math.round(c.getBoundingClientRect().height * 10) / 10);
+      const c12 = document.querySelector('button.cell[data-date="2026-12-12"]');
+      const r = el => { const b = el.getBoundingClientRect(); return {cx: b.left + b.width/2, cy: b.top + b.height/2, top: b.top, bottom: b.bottom, w: b.width, h: b.height}; };
+      const d = c12.querySelector('.dnum'), dots = c12.querySelector('.dots');
+      const rd = r(d), rdots = r(dots), rc = r(c12);
+      return {uniq: [...new Set(hs)], count: cs.length,
+              cell: rc, dnum: rd, dots: rdots,
+              dotSize: c12.querySelector('.dots i').getBoundingClientRect().width,
+              contentCenterOffset: Math.abs(((rd.top + rdots.bottom) / 2) - rc.cy)};
+    }""")
+    t.ok(len(cells["uniq"]) == 1 and cells["count"] == 35, f"[design] 모바일 모든 날짜 칸 높이 동일 ({cells['uniq']} · {cells['count']}칸)")
+    t.ok(abs(cells["dnum"]["cx"] - cells["cell"]["cx"]) <= 1 and abs(cells["dots"]["cx"] - cells["cell"]["cx"]) <= 1,
+         f"[design] 날짜 숫자·점 가로 중앙 정렬 (cell {cells['cell']['cx']:.1f} / num {cells['dnum']['cx']:.1f} / dots {cells['dots']['cx']:.1f})")
+    t.ok(cells["contentCenterOffset"] <= 1.5, f"[design] 날짜 숫자·점 세로 중앙 정렬 (offset {cells['contentCenterOffset']:.1f}px)")
+    t.ok(abs(cells["dotSize"] - 6) <= 0.1, f"[design] 날짜 점 6px ({cells['dotSize']})")
+
+    today = page.evaluate("""() => {
+      const c = document.querySelector('button.cell[data-date="2026-12-25"]');
+      const d = c.querySelector('.dnum');
+      const rd = d.getBoundingClientRect(), rc = c.getBoundingClientRect();
+      const sd = getComputedStyle(d), sc = getComputedStyle(c);
+      return {cls: c.className, w: rd.width, h: rd.height, radius: sd.borderRadius, bg: sd.backgroundColor, color: sd.color, weight: sd.fontWeight,
+              cellBg: sc.backgroundColor, cellBorder: sc.borderTopColor,
+              aligns: Math.abs((rd.left + rd.width/2) - (rc.left + rc.width/2)) <= 1};
+    }""")
+    t.ok("today" in today["cls"] and today["w"] == 30 and today["h"] == 30 and today["radius"] == "50%",
+         f"[design] 오늘 = 날짜 숫자만 30×30 원형 배지 ({today['w']}×{today['h']} {today['radius']})")
+    t.ok(today["bg"] == "rgb(238, 241, 245)" and today["color"] == "rgb(25, 31, 40)" and int(today["weight"]) >= 700,
+         f"[design] 오늘 배지 연한 회색 + 굵은 숫자 ({today['bg']} / {today['color']} / {today['weight']})")
+    t.ok(today["cellBg"] in ("rgba(0, 0, 0, 0)", "transparent") and today["cellBorder"] == "rgba(0, 0, 0, 0)",
+         f"[design] 오늘 칸의 큰 배경 박스 삭제 (cell bg {today['cellBg']})")
+    t.ok(today["aligns"], "[design] 오늘 배지 가로 중앙 정렬")
+
+    def sel_metrics(p, date):
+        return p.evaluate("""(d) => {
+          const c = document.querySelector(`button.cell[data-date="${d}"]`);
+          const n = c.querySelector('.dnum'); const s = getComputedStyle(n), sc = getComputedStyle(c);
+          const b = n.getBoundingClientRect();
+          const dot = c.querySelector('.dots i');
+          return {cls: c.className, color: s.color, bg: s.backgroundColor, w: b.width, h: b.height, radius: s.borderRadius, weight: s.fontWeight,
+                  cellBg: sc.backgroundColor, dots: c.querySelectorAll('.dots i').length,
+                  dotBg: dot ? getComputedStyle(dot).backgroundColor : null};
+        }""", date)
+
+    # 토요일 12일 선택 → 원형 솔리드 배지 + 흰 글씨 고대비 (요일 색에 묻히지 않음)
+    page.click('button.cell[data-date="2026-12-12"]')
+    page.wait_for_timeout(420)
+    m12 = sel_metrics(page, "2026-12-12")
+    cr12 = contrast_ratio(m12["color"], m12["bg"]) if m12["bg"].startswith("rgb(") else 0
+    t.ok(m12["color"] == "rgb(255, 255, 255)" and m12["bg"] == "rgb(25, 31, 40)",
+         f"[design] 토요일 12일 선택 숫자색 #FFFFFF / 배지 #191F28 ({m12['color']} / {m12['bg']})")
+    t.ok(cr12 >= 7, f"[design] 선택 날짜 글자 대비 {cr12:.1f}:1 (>= 7)")
+    t.ok(m12["w"] == 32 and m12["h"] == 32 and m12["radius"] == "50%" and int(m12["weight"]) >= 800,
+         f"[design] 선택 배지 32×32 원형 · 굵은 글씨 ({m12['w']}×{m12['h']} {m12['radius']} {m12['weight']})")
+    t.ok(m12["cellBg"] == "rgb(233, 237, 242)", f"[design] 선택 칸 옅은 강조 배경 ({m12['cellBg']})")
+    t.ok(m12["dots"] >= 1 and m12["dotBg"] == "rgb(240, 90, 40)", f"[design] 선택 상태에서도 분류 색 점 또렷 ({m12['dots']}개 {m12['dotBg']})")
+    page.screenshot(path=os.path.join(PREVIEW, "local_mobile_selected_sat.png"))
+
+    # 일요일 13일 · 오늘(금) 25일도 선택 시 흰 글씨 유지
+    page.keyboard.press("Escape")
+    t.ok(wait_sheet_closed(page), "[design] 선택 검증용 시트 닫힘")
+    for date, label in [("2026-12-13", "일요일 13일"), ("2026-12-25", "오늘 25일")]:
+        page.click(f'button.cell[data-date="{date}"]')
+        page.wait_for_timeout(420)
+        m = sel_metrics(page, date)
+        t.ok(m["color"] == "rgb(255, 255, 255)" and m["bg"] == "rgb(25, 31, 40)" and m["w"] == 32 and m["h"] == 32,
+             f"[design] {label} 선택도 #FFFFFF 원형 배지 ({m['color']} / {m['bg']})")
+        page.keyboard.press("Escape")
+        wait_sheet_closed(page)
+
+    t.ok(len(errs) == 0, f"[design] 모바일 라이트 콘솔 오류 0 ({errs[:2]})")
+    ctx.close()
+
+    # ── 모바일 다크 390×844 ───────────────────────────────
+    ctx = new_context(browser, 390, 844, "dark")
+    page = ctx.new_page()
+    errs = []
+    page.on("console", lambda m: errs.append("console: " + m.text) if m.type == "error" else None)
+    page.on("pageerror", lambda e: errs.append("pageerror: " + str(e)))
+    page.goto(BASE + "/", wait_until="networkidle")
+    page.wait_for_selector("#app:not([hidden])")
+    page.wait_for_timeout(300)
+    dk = page.evaluate("""() => {
+      const g = s => getComputedStyle(document.querySelector(s));
+      const on = document.querySelector('.tab[aria-selected="true"]');
+      const td = document.querySelector('button.cell[data-date="2026-12-25"] .dnum');
+      return {bodyBg: g('body').backgroundColor, bodyInk: g('body').color, cardBg: g('.cal-card').backgroundColor,
+              line: g('.cal-card').borderTopColor, tabBg: getComputedStyle(on).backgroundColor, tabColor: getComputedStyle(on).color,
+              todayBg: getComputedStyle(td).backgroundColor,
+              heights: [...new Set([...document.querySelectorAll('#cal-grid .cell')].map(c=>Math.round(c.getBoundingClientRect().height*10)/10))]};
+    }""")
+    t.ok(dk["bodyBg"] == "rgb(16, 18, 22)", f"[design-dark] 배경 #101216 ({dk['bodyBg']})")
+    t.ok(dk["cardBg"] == "rgb(25, 28, 34)", f"[design-dark] 카드 #191C22 ({dk['cardBg']})")
+    t.ok(dk["line"] == "rgb(39, 43, 51)", f"[design-dark] 테두리 #272B33 ({dk['line']})")
+    t.ok(dk["bodyInk"] == "rgb(242, 244, 247)", f"[design-dark] 본문 #F2F4F7 ({dk['bodyInk']})")
+    t.ok(dk["tabBg"] == "rgb(242, 244, 247)" and dk["tabColor"] == "rgb(16, 18, 22)", f"[design-dark] 선택 탭 #F2F4F7 + 어두운 글씨 ({dk['tabBg']} / {dk['tabColor']})")
+    t.ok(dk["todayBg"] == "rgb(36, 41, 51)", f"[design-dark] 오늘 원형 배지 어두운 회색 ({dk['todayBg']})")
+    t.ok(len(dk["heights"]) == 1, f"[design-dark] 모든 날짜 칸 높이 동일 ({dk['heights']})")
+
+    page.click('button.cell[data-date="2026-12-12"]')
+    page.wait_for_timeout(420)
+    dm = sel_metrics(page, "2026-12-12")
+    crm = contrast_ratio(dm["color"], dm["bg"]) if dm["bg"].startswith("rgb(") else 0
+    t.ok(dm["color"] == "rgb(16, 18, 22)" and dm["bg"] == "rgb(242, 244, 247)" and dm["w"] == 32 and dm["h"] == 32,
+         f"[design-dark] 토요일 12일 선택 = 밝은 원형 배지 + 어두운 글씨 ({dm['color']} / {dm['bg']})")
+    t.ok(crm >= 7, f"[design-dark] 선택 날짜 글자 대비 {crm:.1f}:1 (>= 7)")
+    page.screenshot(path=os.path.join(PREVIEW, "local_mobile_dark_selected.png"))
+    page.keyboard.press("Escape")
+    wait_sheet_closed(page)
+    sw = page.evaluate("document.documentElement.scrollWidth"); cw = page.evaluate("document.documentElement.clientWidth")
+    t.ok(sw <= cw, f"[design-dark] 가로 넘침 0px ({sw} <= {cw})")
+    t.ok(len(errs) == 0, f"[design-dark] 콘솔 오류 0 ({errs[:2]})")
+    ctx.close()
+
+    # ── PC 1280×800 ──────────────────────────────────────
+    ctx = new_context(browser, 1280, 800, "light")
+    page = ctx.new_page()
+    errs = []
+    page.on("console", lambda m: errs.append("console: " + m.text) if m.type == "error" else None)
+    page.on("pageerror", lambda e: errs.append("pageerror: " + str(e)))
+    page.goto(BASE + "/", wait_until="networkidle")
+    page.wait_for_selector("#app:not([hidden])")
+    page.wait_for_timeout(300)
+    pc = page.evaluate("""() => {
+      const hs = [...new Set([...document.querySelectorAll('#cal-grid .cell')].map(c=>Math.round(c.getBoundingClientRect().height*10)/10))];
+      const td = document.querySelector('button.cell[data-date="2026-12-25"] .dnum').getBoundingClientRect();
+      const card = document.querySelector('.cal-card').getBoundingClientRect();
+      const nav = document.querySelector('.month-nav').getBoundingClientRect();
+      const seg = document.querySelector('.seg').getBoundingClientRect();
+      const tabs = [...document.querySelectorAll('.tab')].map(b=>b.getBoundingClientRect());
+      return {heights: hs, todayW: td.width, todayH: td.height, cardBottom: Math.round(card.bottom),
+              toolbarSameRow: Math.abs((nav.top + nav.height/2) - (seg.top + seg.height/2)) <= 2,
+              tabsOneRow: Math.max(...tabs.map(r=>r.top)) - Math.min(...tabs.map(r=>r.top)) <= 1};
+    }""")
+    t.ok(len(pc["heights"]) == 1, f"[design-pc] 모든 날짜 칸 높이 동일 ({pc['heights']})")
+    t.ok(pc["todayW"] == 30 and pc["todayH"] == 30, f"[design-pc] 오늘 25일 원형 배지 30×30 ({pc['todayW']}×{pc['todayH']})")
+    t.ok(pc["cardBottom"] <= 800, f"[design-pc] 첫 화면에 달력 전체 표시 (달력 하단 {pc['cardBottom']}px <= 800)")
+    t.ok(pc["toolbarSameRow"] and pc["tabsOneRow"], "[design-pc] 툴바·탭 각각 1줄")
+    t.ok(page.locator('button.cell[data-date="2026-12-12"] .names').is_visible(), "[design-pc] PC 이름줄 표시")
+    t.ok(page.locator('button.cell[data-date="2026-12-12"] .dots').is_hidden(), "[design-pc] PC에서는 점 숨김")
+
+    page.click('button.cell[data-date="2026-12-12"]')
+    page.wait_for_timeout(700)
+    pm = sel_metrics(page, "2026-12-12")
+    t.ok(pm["color"] == "rgb(255, 255, 255)" and pm["bg"] == "rgb(25, 31, 40)" and pm["w"] == 32 and pm["h"] == 32,
+         f"[design-pc] 선택 12일 원형 배지 #191F28 + 흰 글씨 ({pm['color']} / {pm['bg']})")
+    t.ok(pm["cellBg"] == "rgb(233, 237, 242)", f"[design-pc] 선택 칸 강조 배경 ({pm['cellBg']})")
+    t.ok("selected" in pm["cls"], "[design-pc] PC 선택 강조 클래스")
+    page.screenshot(path=os.path.join(PREVIEW, "local_desktop_a_selected.png"))
+    sw = page.evaluate("document.documentElement.scrollWidth"); cw = page.evaluate("document.documentElement.clientWidth")
+    t.ok(sw <= cw, f"[design-pc] 가로 넘침 0px ({sw} <= {cw})")
+    t.ok(len(errs) == 0, f"[design-pc] 콘솔 오류 0 ({errs[:2]})")
+    ctx.close()
 
 
 def main():
@@ -454,6 +687,8 @@ def main():
         page.screenshot(path=os.path.join(PREVIEW, "local_desktop_all_tab.png"), full_page=True)
         t.ok(len(errs) == 0, f"[desktop] 최종 콘솔 오류 0 ({errs[:2]})")
         ctx.close()
+
+        check_design(browser)
 
         browser.close()
     srv.shutdown()
