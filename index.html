@@ -414,9 +414,14 @@ function shortName(t){
 function filtered(){
   return state.events.filter(e => state.tab === 'all' || e.category === state.tab);
 }
-function eventsOn(k3, list){
-  return (list || state.events).filter(e => e.start <= k3 && k3 <= e.end)
-    .sort((a, b) => (a.time || '').localeCompare(b.time || '') || a.title.localeCompare(b.title));
+function spanDays(e){ return Math.round((toUTC(e.end) - toUTC(e.start)) / 86400000) + 1; }
+function eventsOn(k3, list, forCalendar){
+  return (list || state.events).filter(e => {
+    if (!(e.start <= k3 && k3 <= e.end)) return false;
+    // 달력 칸에는 7일을 넘게 이어지는 사업·모집을 시작일에만 표시한다(칸이 넘치지 않게)
+    if (forCalendar && spanDays(e) > 7 && e.start !== k3) return false;
+    return true;
+  }).sort((a, b) => (a.time || '').localeCompare(b.time || '') || a.title.localeCompare(b.title));
 }
 function isPast(e){ return e.end < todayKey(); }
 function esc(s){
@@ -443,7 +448,7 @@ function renderCalendar(){
       continue;
     }
     const k3 = key(y, m, dayNum);
-    const evs = eventsOn(k3, list);
+    const evs = eventsOn(k3, list, true);
     const wd = i % 7;
     const cls = ['cell'];
     if (wd === 0) cls.push('sun');
