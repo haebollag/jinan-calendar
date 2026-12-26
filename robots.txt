@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://calendar.jin-an.kr/sitemap.xml
