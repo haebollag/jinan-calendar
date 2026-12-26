@@ -1,6 +1,6 @@
 {
- "generated_at": "2026-12-26T06:24:09+09:00",
- "generated_at_utc": "2026-12-25T21:24:09Z",
+ "generated_at": "2026-12-27T06:08:45+09:00",
+ "generated_at_utc": "2026-12-26T21:08:45Z",
  "total_sources": 6,
  "ok_sources": 6,
  "error_sources": 0,
@@ -13,7 +13,7 @@
    "status": "ok",
    "count": 13,
    "scanned": 50,
-   "checked_at": "2026-12-26T06:21:31+09:00",
+   "checked_at": "2026-12-27T06:06:19+09:00",
    "error": null,
    "included": 13
   },
@@ -25,7 +25,7 @@
    "status": "ok",
    "count": 2,
    "scanned": 30,
-   "checked_at": "2026-12-26T06:23:02+09:00",
+   "checked_at": "2026-12-27T06:07:39+09:00",
    "error": null,
    "included": 0
   },
@@ -37,7 +37,7 @@
    "status": "ok",
    "count": 2,
    "scanned": 15,
-   "checked_at": "2026-12-26T06:23:47+09:00",
+   "checked_at": "2026-12-27T06:08:15+09:00",
    "error": null,
    "included": 2
   },
@@ -49,7 +49,7 @@
    "status": "ok",
    "count": 0,
    "scanned": 13,
-   "checked_at": "2026-12-26T06:23:56+09:00",
+   "checked_at": "2026-12-27T06:08:31+09:00",
    "error": null,
    "included": 0
   },
@@ -61,7 +61,7 @@
    "status": "ok",
    "count": 2,
    "scanned": 7,
-   "checked_at": "2026-12-26T06:23:59+09:00",
+   "checked_at": "2026-12-27T06:08:36+09:00",
    "error": null,
    "included": 2
   },
@@ -73,7 +73,7 @@
    "status": "ok",
    "count": 0,
    "scanned": 9,
-   "checked_at": "2026-12-26T06:24:07+09:00",
+   "checked_at": "2026-12-27T06:08:42+09:00",
    "error": null,
    "included": 0
   }
