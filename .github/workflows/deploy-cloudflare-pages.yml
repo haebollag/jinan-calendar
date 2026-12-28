@@ -1,0 +1,67 @@
+name: Deploy to Cloudflare Pages
+
+# main 브랜치에 push 되면 Cloudflare Pages 로 자동배포한다.
+# - 배포 대상: 정적 웹 파일만 (index.html·manifest·sw.js·_headers·아이콘·data·assets 등)
+# - 제외: README.md·*.py·preview/·test/·scripts/·staticwebapp.config.json 등 내부 파일
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-cloudflare-pages
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Build dist (정적 파일만 복사)
+        shell: bash
+        run: |
+          set -euo pipefail
+          rm -rf dist
+          mkdir -p dist
+
+          # 1) 루트의 정적 웹 파일만 복사 (내부 문서·스크립트·테스트·preview 제외)
+          find . -maxdepth 1 -type f \
+            \( -name '*.html' -o -name '*.js' -o -name '*.css' -o -name '*.json' -o -name '*.webmanifest' \
+               -o -name '*.png' -o -name '*.ico' -o -name '*.webp' -o -name '*.svg' -o -name '*.jpg' -o -name '*.jpeg' \
+               -o -name '*.txt' -o -name '*.xml' \
+               -o -name '_headers' -o -name '_redirects' -o -name '_worker.js' -o -name '_routes.json' \) \
+            ! -name 'staticwebapp.config.json' -print0 | xargs -0 -I{} cp "{}" dist/
+
+          # 2) 정적 자산 폴더
+          if [ -d assets ]; then cp -r assets dist/; fi
+          if [ -d data ]; then cp -r data dist/; fi
+          if [ -d icons ]; then cp -r icons dist/; fi
+
+          # 3) 필수 파일 확인
+          if [ ! -f dist/index.html ] || [ ! -f dist/_headers ]; then
+            echo "::error::dist에 index.html 또는 _headers가 없습니다"
+            exit 1
+          fi
+
+          # 4) 안전 점검: 내부 파일이 섞였으면 배포 중단
+          if find dist -type f \( -name '*.py' -o -name '*.md' -o -name '*.log' -o -name '*.yml' -o -name '*.yaml' -o -iname '*SPEC*' \) | grep -q .; then
+            echo "::error::dist에 내부 파일이 포함되어 배포를 중단합니다"
+            find dist -type f | sort
+            exit 1
+          fi
+
+          echo "배포 파일 목록:"
+          find dist -type f | sort
+
+      - name: Deploy to Cloudflare Pages
+        uses: cloudflare/wrangler-action@v3
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          command: pages deploy dist --project-name=jinan-calendar --branch=main
