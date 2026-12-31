@@ -1,6 +1,6 @@
 {
- "generated_at": "2026-12-31T06:12:10+09:00",
- "generated_at_utc": "2026-12-30T21:12:10Z",
+ "generated_at": "2027-01-01T06:11:45+09:00",
+ "generated_at_utc": "2026-12-31T21:11:45Z",
  "total_sources": 6,
  "ok_sources": 6,
  "error_sources": 0,
@@ -11,11 +11,11 @@
    "short": "진안군청",
    "url": "https://www.jinan.go.kr/board/list.jinan?boardId=BBS_0000026&menuCd=DOM_000000107001001000",
    "status": "ok",
-   "count": 13,
+   "count": 1,
    "scanned": 50,
-   "checked_at": "2026-12-31T06:09:45+09:00",
+   "checked_at": "2027-01-01T06:09:27+09:00",
    "error": null,
-   "included": 13
+   "included": 1
   },
   {
    "id": "jinan_farm",
@@ -23,9 +23,9 @@
    "short": "농업기술센터",
    "url": "https://www.jinan.go.kr/jinanfarm/board/list.jinan?boardId=BBS_0000094&menuCd=DOM_000000705001000000",
    "status": "ok",
-   "count": 2,
+   "count": 0,
    "scanned": 30,
-   "checked_at": "2026-12-31T06:10:58+09:00",
+   "checked_at": "2027-01-01T06:10:38+09:00",
    "error": null,
    "included": 0
   },
@@ -35,11 +35,11 @@
    "short": "청년센터 월랑",
    "url": "https://www.jinanyouth.kr/program/center",
    "status": "ok",
-   "count": 2,
+   "count": 1,
    "scanned": 15,
-   "checked_at": "2026-12-31T06:11:39+09:00",
+   "checked_at": "2027-01-01T06:11:17+09:00",
    "error": null,
-   "included": 2
+   "included": 1
   },
   {
    "id": "jinan_munhwa",
@@ -49,7 +49,7 @@
    "status": "ok",
    "count": 0,
    "scanned": 13,
-   "checked_at": "2026-12-31T06:11:55+09:00",
+   "checked_at": "2027-01-01T06:11:32+09:00",
    "error": null,
    "included": 0
   },
@@ -59,11 +59,11 @@
    "short": "반다비 체육센터",
    "url": "https://jinanbandabi.kr/notice",
    "status": "ok",
-   "count": 2,
+   "count": 1,
    "scanned": 8,
-   "checked_at": "2026-12-31T06:12:00+09:00",
+   "checked_at": "2027-01-01T06:11:36+09:00",
    "error": null,
-   "included": 2
+   "included": 1
   },
   {
    "id": "jinan_sooperang",
@@ -73,7 +73,7 @@
    "status": "ok",
    "count": 0,
    "scanned": 9,
-   "checked_at": "2026-12-31T06:12:07+09:00",
+   "checked_at": "2027-01-01T06:11:43+09:00",
    "error": null,
    "included": 0
   }
