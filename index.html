@@ -581,7 +581,19 @@ function addDays(k3, n){
   return key(d.getUTCFullYear(), d.getUTCMonth() + 1, d.getUTCDate());
 }
 function daysInMonth(y, m){ return new Date(Date.UTC(y, m, 0)).getUTCDate(); }
-function todayKey(){ return state.today || key(new Date().getFullYear(), new Date().getMonth() + 1, new Date().getDate()); }
+function kstTodayKey(){
+  // 브라우저 시각을 Asia/Seoul(KST) 기준 'YYYY-MM-DD' 로 계산한다.
+  // 매일 06:00 KST 수집 전(자정~06:00)에도 '오늘'이 어제로 남지 않게 하려는 기준 날짜.
+  try {
+    const parts = new Intl.DateTimeFormat('en-US', { timeZone: 'Asia/Seoul', year: 'numeric', month: '2-digit', day: '2-digit' }).formatToParts(new Date());
+    const o = {};
+    for (const p of parts) if (p && p.type) o[p.type] = p.value;
+    if (o.year && o.month && o.day) return o.year + '-' + o.month + '-' + o.day;
+  } catch (e) {}
+  const s = new Date(Date.now() + 9 * 3600000); // KST(UTC+9) 고정 보정
+  return key(s.getUTCFullYear(), s.getUTCMonth() + 1, s.getUTCDate());
+}
+function todayKey(){ return state.today || kstTodayKey(); }
 
 function fmtLong(k3, withYear){
   const p = parseDate(k3);
@@ -1084,7 +1096,10 @@ async function load(){
     state.events = Array.isArray(evData.events) ? evData.events : [];
     state.meta = evData;
     state.sources = srcData.sources || [];
-    state.today = evData.today || null;
+    // '오늘' 기준 = 데이터 수집일(evData.today)과 브라우저(KST) 날짜 중 더 늦은 날짜.
+    // 데이터 수집이 매일 06:00 KST 라서 자정~06:00 사이에는 evData.today 가 어제로 남는다.
+    const clientToday = kstTodayKey();
+    state.today = (evData.today && evData.today > clientToday) ? evData.today : clientToday;
 
     const tk = todayKey();
     const p = parseDate(tk);
