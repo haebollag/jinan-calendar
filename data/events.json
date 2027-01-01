@@ -1,15 +1,15 @@
 {
- "generated_at": "2027-01-01T06:11:45+09:00",
- "generated_at_utc": "2026-12-31T21:11:45Z",
- "today": "2027-01-01",
+ "generated_at": "2027-01-02T06:11:16+09:00",
+ "generated_at_utc": "2027-01-01T21:11:16Z",
+ "today": "2027-01-02",
  "window": {
   "start": "2027-01-01",
-  "end": "2027-07-03"
+  "end": "2027-07-04"
  },
  "total": 3,
  "events": [
   {
-   "id": "jinan_youth-41940760",
+   "id": "jinan_youth-6986375",
    "title": "진안군 청년협의체 신규 위원 추가 모집!",
    "notice_title": "진안군 청년협의체 신규 위원 추가 모집!",
    "category": "civic",
@@ -35,7 +35,7 @@
    "status": "신청중"
   },
   {
-   "id": "jinan_gov-63887614",
+   "id": "jinan_gov-78353621",
    "title": "(긴급)2027 진안고원 해맞이 행사 취소",
    "notice_title": "(긴급)2027 진안고원 해맞이 행사 취소 안내",
    "category": "festival",
@@ -60,7 +60,7 @@
    "summary": "2027년 진안고원 해맞이 행사 취소 안내 2027년 1월 1일(금) 오전 7시 성뫼산 성산정 일원에서 개최 예정이던 ‘2027년 진안고원 해맞이 행사’가 기상 악화로 인해 취소되었음을 알려드립니다. □ 취소 대상…"
   },
   {
-   "id": "jinan_bandabi-68383311",
+   "id": "jinan_bandabi-74976644",
    "title": "가족과 함께하는 온수풀 개방 DAY!",
    "notice_title": "가족과 함께하는 온수풀 개방 DAY!",
    "category": "festival",
